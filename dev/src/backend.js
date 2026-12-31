@@ -23,7 +23,7 @@ const css=`.ualock{zoom:1!important}.ualock,.ualock body{overflow:hidden}
 #ual *{box-sizing:border-box}
 #ual .in{margin:auto;width:min(100%,360px);display:grid;gap:clamp(24px,5vh,40px)}
 #ual .hd{display:grid;gap:16px;justify-items:center;text-align:center}
-#ual .hd img{width:clamp(64px,10vh,88px);height:auto;aspect-ratio:1;border-radius:24%}
+#ual .hd svg{height:clamp(64px,10vh,88px);width:auto}
 #ual h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
 #ual form{display:grid;gap:12px}
 #ual label{display:block;position:relative}#ual label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -37,10 +37,10 @@ const css=`.ualock{zoom:1!important}.ualock,.ualock body{overflow:hidden}
 #ual p{margin:0;font-size:14px;color:var(--e);text-align:center}#ual p:empty{display:none}#ual p.ok{color:var(--g)}
 #ual .sm{font-size:14px;justify-self:center;padding:0 16px}
 @media(min-width:700px) and (min-height:561px){#ual .in{width:400px}#ual h1{font-size:26px}}
-@media(min-width:1600px) and (min-height:900px){#ual{font-size:18px}#ual .in{width:460px}#ual .hd img{width:104px}#ual h1{font-size:32px}#ual input,#ual button.go{height:60px}#ual .eye{top:8px}#ual p,#ual .sm{font-size:16px}}
+@media(min-width:1600px) and (min-height:900px){#ual{font-size:18px}#ual .in{width:460px}#ual .hd svg{height:104px}#ual h1{font-size:32px}#ual input,#ual button.go{height:60px}#ual .eye{top:8px}#ual p,#ual .sm{font-size:16px}}
 @media(max-height:560px) and (min-width:560px){#ual .in{width:min(100%,680px);grid-template-columns:1fr 1.3fr;align-items:center;gap:32px}}`;
 const login=mode=>{
- if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');const w=document.createElement('div');w.className='in';w.innerHTML='<div class="hd"><img src="icons/icon-192.png" alt=""><h1>Ultimate App</h1></div>';w.append(document.createElement('form'));box.append(s,w);const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
+ if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');const w=document.createElement('div');w.className='in';w.innerHTML='<div class="hd"><svg viewBox="110 74 292 372" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><path d="M152 404L256 150L360 404"/><path d="M152 116V212a104 104 0 0 0 208 0V116"/></g></svg><h1>Ultimate App</h1></div>';w.append(document.createElement('form'));box.append(s,w);const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
  const f=box.querySelector('form'),np=mode==='new';
  const eye=`<button type="button" class="eye" data-x="eye" aria-pressed="false" aria-label="${T('Show password','Mostrar contraseña')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="x" d="M4 4l16 16"/></svg></button>`,fi=(l,a)=>`<label><span>${l}</span><input placeholder="${l}" ${a} required></label>`;
  f.innerHTML=!sb?`<p>${T('This copy isn’t connected to its database yet.','Esta copia aún no está conectada a su base de datos.')}</p>`:np?
