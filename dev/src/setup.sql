@@ -76,3 +76,22 @@ do $$ begin
     alter publication supabase_realtime add table public.suggestions;
   end if;
 end $$;
+
+-- Google connection: only the server function reaches these two tables.
+create table if not exists public.google_tokens (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  refresh text not null,
+  email text not null default '',
+  created_at timestamptz not null default now()
+);
+create table if not exists public.google_states (
+  state text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  verifier text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists google_states_user on public.google_states (user_id);
+alter table public.google_tokens enable row level security;
+alter table public.google_states enable row level security;
+revoke all on public.google_tokens, public.google_states from anon, authenticated;
+grant select, insert, update, delete on public.google_tokens, public.google_states to service_role;

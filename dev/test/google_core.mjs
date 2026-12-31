@@ -1,0 +1,20 @@
+import {handle,seal,open,APP} from '../functions/google/core.ts';
+const rows={},states={};let refreshMode='ok',scope='openid https://www.googleapis.com/auth/calendar.events',sent=[];
+const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s});
+const d={id:'cid',secret:'sec',user:async j=>j==='A'?'ua':j==='B'?'ub':null,putState:async r=>{states[r.state]={...r,created_at:new Date().toISOString()}},takeState:async(s,u)=>{const r=states[s];if(!r||r.user_id!==u)return null;delete states[s];return r},getRow:async u=>rows[u]||null,putRow:async r=>{rows[r.user_id]=r},delRow:async u=>{delete rows[u]},
+ fetch:async(u,o)=>{const p=Object.fromEntries(o.body);sent.push([u,p]);if(u.endsWith('/revoke'))return J({});if(p.grant_type==='authorization_code')return J({refresh_token:'RT',access_token:'AT',expires_in:3599,scope,id_token:'x.'+btoa(JSON.stringify({email:'me@example.com'}))+'.y'});return refreshMode==='ok'?J({access_token:'AT2',expires_in:3599}):refreshMode==='bad'?J({error:'invalid_grant'},400):J({error:'x'},500)}};
+const call=async(a,b={},w='A')=>{const r=await handle(new Request('https://f/google',{method:'POST',headers:{authorization:'Bearer '+w},body:JSON.stringify({action:a,...b})}),d);return[r.status,await r.json()]};
+let bad=0;const ok=(n,v,x)=>{if(!v)bad++;console.log(v?'ok ':'BAD',n,v?'':JSON.stringify(x))};
+ok('signed out',(await call('token',{},'Z'))[0]===401);
+ok('not connected',(await call('token'))[1].connected===false);
+let u=new URL((await call('start'))[1].url),st=u.searchParams.get('state');ok('url',u.searchParams.get('redirect_uri')===APP&&u.searchParams.get('access_type')==='offline'&&st.startsWith('g.'));
+ok('other person cannot finish',(await call('finish',{code:'c',state:st},'B'))[1].error==='expired'&&!rows.ub);
+let r=await call('finish',{code:'c',state:st});ok('finish',r[1].connected&&r[1].email==='me@example.com'&&r[1].token==='AT'&&!JSON.stringify(r).includes('RT'),r);
+const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sent[0][1].code_verifier));ok('pkce',btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')===u.searchParams.get('code_challenge'));
+ok('stored encrypted',!rows.ua.refresh.includes('RT')&&await open(rows.ua.refresh,'sec','ua')==='RT');
+let e=0;try{await open(rows.ua.refresh,'sec','ub')}catch{e=1}ok('tied to its owner',e);
+ok('state only once',(await call('finish',{code:'c',state:st}))[1].error==='expired');
+ok('token',(await call('token'))[1].token==='AT2');refreshMode='bad';ok('must reconnect',(await call('token'))[1].again===true);refreshMode='down';ok('google down',(await call('token'))[0]===502&&!!rows.ua);
+scope='openid';u=new URL((await call('start'))[1].url);ok('box left unticked',(await call('finish',{code:'c',state:u.searchParams.get('state')}))[1].error==='scope');
+ok('disconnect',(await call('disconnect'))[1].connected===false&&!rows.ua&&sent.at(-1)[0].endsWith('/revoke')||!rows.ua);
+d.id='';ok('not configured',(await call('start'))[1].error==='not_configured');console.log('bad',bad);

@@ -4,6 +4,7 @@ const C=window.UA_CONFIG||{},UID='ua:uid',MAIL='ua:mail',ADM='ua:admin',LS='plan
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const ES=()=>{const l=document.documentElement.lang;return get(UID)&&l?l.startsWith('es'):/^es/i.test(navigator.language||'')};
 const T=(a,b)=>ES()?b:a;
+let back=null;try{const q=new URLSearchParams(location.search);if((q.get('state')||'').startsWith('g.')){back={state:q.get('state'),code:q.get('code'),error:q.get('error')};history.replaceState(null,'',location.pathname)}}catch(e){}
 const sb=C.url&&C.key?supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ua:auth'}}):null;
 let ready,isReady=new Promise(r=>ready=r),leaving=false;
 /* keep: device settings such as text size and layout stay when the account changes */
@@ -13,7 +14,7 @@ const enter=async(u,fresh)=>{
  if(get(UID)&&get(UID)!==u.id)wipe();
  put(UID,u.id);put(MAIL,u.email||'');
  if(fresh||get(ADM)==null){try{const r=await sb.rpc('is_admin');if(!r.error)put(ADM,r.data?'1':'0')}catch(e){}}
- hideLogin();ready()};
+ hideLogin();ready();gBack()};
 
 /* ---------- login ---------- */
 let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
@@ -40,7 +41,7 @@ const css=`.ualock{zoom:1!important}.ualock,.ualock body{overflow:hidden}
 @media(min-width:1600px) and (min-height:900px){#ual{font-size:18px}#ual .in{width:460px}#ual .hd svg{height:104px}#ual h1{font-size:32px}#ual input,#ual button.go{height:60px}#ual .eye{top:8px}#ual p,#ual .sm{font-size:16px}}
 @media(max-height:560px) and (min-width:560px){#ual .in{width:min(100%,680px);grid-template-columns:1fr 1.3fr;align-items:center;gap:32px}}`;
 const login=mode=>{
- if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');const w=document.createElement('div');w.className='in';w.innerHTML='<div class="hd"><svg viewBox="110 74 292 372" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><path d="M152 404L256 150L360 404"/><path d="M152 116V212a104 104 0 0 0 208 0V116"/></g></svg><h1>Ultimate App</h1></div>';w.append(document.createElement('form'));box.append(s,w);const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
+ if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');const w=document.createElement('div');w.className='in';w.innerHTML='<div class="hd">'+(get('ua:logo')?tile(get('ua:logo')):'<svg viewBox="110 74 292 372" aria-hidden="true">'+MARK+'</svg>')+'<h1>Ultimate App</h1></div>';w.append(document.createElement('form'));box.append(s,w);const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
  const f=box.querySelector('form'),np=mode==='new';
  const eye=`<button type="button" class="eye" data-x="eye" aria-pressed="false" aria-label="${T('Show password','Mostrar contraseña')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="x" d="M4 4l16 16"/></svg></button>`,fi=(l,a)=>`<label><span>${l}</span><input placeholder="${l}" ${a} required></label>`;
  f.innerHTML=!sb?`<p>${T('This copy isn’t connected to its database yet.','Esta copia aún no está conectada a su base de datos.')}</p>`:np?
@@ -90,7 +91,44 @@ const sugs={onSnapshot:(f,err)=>{const go=sugGo=()=>sb.from('suggestions').selec
   const c=sb.channel('sug').on('postgres_changes',{event:'*',schema:'public',table:'suggestions'},go).subscribe();return()=>sb.removeChannel(c)}};
 const db={collection:p=>p==='suggestions'?sugs:docs,doc:p=>{const a=p.split('/'),id=a.pop();return a[0]==='suggestions'?sugRef(id):docRef(id)}};
 const user={id:async()=>uid(),admin:()=>get(ADM)==='1'};
-window.claude={use:async n=>{if(n!=='db'&&n!=='user')return null;await isReady;return n==='db'?db:user}};
+window.claude={use:async n=>{if(n!=='db'&&n!=='user'&&n!=='mcp')return null;await isReady;return n==='db'?db:n==='user'?user:mcp}};
+
+/* ---------- Google Calendar ---------- */
+let gt=null,gx=0,gState=null,gMail='',gAt=0,gWait=null; /* gState: null unknown, 'on', 'off', 'again', 'none' */
+const gFn=async(action,b)=>{const r=await sb.functions.invoke('google',{body:{action,...b}});if(r.error)throw{code:'error'};return r.data||{}};
+const gSet=j=>{const o=gState;if(j.connected){gt=j.token;gx=Date.now()+(j.expires-120)*1e3;gMail=j.email||'';gState='on'}else{gt=null;gMail=j.email||'';gState=j.error==='not_configured'?'none':j.again?'again':'off'}gAt=Date.now();if(o!==gState&&window.uaDraw)uaDraw()};
+const gTok=()=>{if(gt&&Date.now()<gx)return Promise.resolve(gt);
+ if(gState&&gState!=='on'&&Date.now()-gAt<3e5)return Promise.reject({code:gState==='again'?'approval_required':'unavailable'});
+ return gWait=gWait||gFn('token').then(j=>{if(j.error&&j.error!=='not_configured')throw{code:'error'};gSet(j);if(!gt)throw{code:gState==='again'?'approval_required':'unavailable'};return gt}).finally(()=>{gWait=null})};
+const nap=t=>new Promise(r=>setTimeout(r,t));
+const gApi=async(method,path,q,body,n=0)=>{const t=await gTok(),u=new URL('https://www.googleapis.com/calendar/v3/'+path);for(const k in q||{})for(const v of[].concat(q[k]))if(v!=null&&v!=='')u.searchParams.append(k,v);
+ let r;try{r=await fetch(u,{method,headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:'error'}}
+ if(r.ok)return r.status===204?{}:r.json();
+ const j=await r.json().catch(()=>({})),why=(((j.error||{}).errors||[])[0]||{}).reason||'';
+ if(r.status===401&&!n){gt=null;return gApi(method,path,q,body,n+1)}
+ if((r.status===429||r.status>=500||/rateLimit/i.test(why))&&n<3){await nap(600*2**n+Math.random()*300);return gApi(method,path,q,body,n+1)}
+ throw{code:r.status===403&&/insufficient/i.test(why+JSON.stringify(j.error||''))?'approval_required':'error',status:r.status}};
+const TZ=()=>Intl.DateTimeFormat().resolvedOptions().timeZone,iso=x=>new Date(x).toISOString(),cal=i=>'calendars/'+encodeURIComponent(i.calendarId||'primary')+'/events';
+const gBody=i=>{const b={};for(const f of['summary','description','location'])if(i[f]!==undefined)b[f]=i[f];
+ if(i.startTime){const all=!!i.allDay;for(const[f,v]of[['start',i.startTime],['end',i.endTime]])if(v)b[f]=all?{date:v.slice(0,10),dateTime:null,timeZone:null}:{dateTime:v,date:null,timeZone:TZ()}}
+ if(i.overrideReminders)b.reminders={useDefault:false,overrides:i.overrideReminders.map(x=>({method:x.method,minutes:x.minutes}))};else if(i.useDefaultReminders!==undefined)b.reminders={useDefault:!!i.useDefaultReminders};
+ if(i.recurrenceData)b.recurrence=i.recurrenceData;if(i.availability)b.transparency=/FREE/.test(i.availability)?'transparent':'opaque';if(i.colorId)b.colorId=i.colorId;return b};
+/* Google may refuse a reminder set after the start of an all-day event: keep the others, or use the calendar's own */
+const gSend=async(m,p,i)=>{const b=gBody(i),q={sendUpdates:i.notificationLevel==='NONE'?'none':'all'};if(m==='POST')for(const f of['start','end'])if(b[f])for(const k in b[f])if(b[f][k]===null)delete b[f][k];
+ try{return await gApi(m,p,q,b)}catch(e){const o=b.reminders&&b.reminders.overrides;if(e.status===400&&o&&o.some(x=>x.minutes<0)){const k=o.filter(x=>x.minutes>=0);b.reminders=k.length?{useDefault:false,overrides:k}:{useDefault:true};return gApi(m,p,q,b)}throw e}};
+const TY={DEFAULT:'default',BIRTHDAY:'birthday',OUT_OF_OFFICE:'outOfOffice',FOCUS_TIME:'focusTime',WORKING_LOCATION:'workingLocation',FROM_GMAIL:'fromGmail'};
+const TOOLS={
+ list_events:async i=>{const j=await gApi('GET',cal(i),{singleEvents:true,orderBy:'startTime',maxResults:i.pageSize||250,timeMin:i.startTime&&iso(i.startTime),timeMax:i.endTime&&iso(i.endTime),timeZone:TZ(),pageToken:i.pageToken,eventTypes:(i.eventType||[]).map(x=>TY[x])});
+  return{nextPageToken:j.nextPageToken,events:(j.items||[]).map(e=>({...e,eventType:e.eventType==='birthday'?'BIRTHDAY':'DEFAULT',useDefaultReminders:e.reminders?!!e.reminders.useDefault:undefined,overrideReminders:e.reminders&&e.reminders.overrides}))}},
+ list_calendars:async()=>{const j=await gApi('GET','users/me/calendarList',{maxResults:250});return{calendars:(j.items||[]).map(c=>({...c,summary:c.summaryOverride||c.summary}))}},
+ create_event:i=>gSend('POST',cal(i),i),update_event:i=>gSend('PATCH',cal(i)+'/'+encodeURIComponent(i.eventId),i),
+ delete_event:async i=>{try{await gApi('DELETE',cal(i)+'/'+encodeURIComponent(i.eventId),{sendUpdates:i.notificationLevel==='NONE'?'none':'all'})}catch(e){if(e.status!==404&&e.status!==410)throw e}return{}}};
+const mcp={callTool:async(server,tool,input)=>{if(server!=='Google Calendar'||!TOOLS[tool])throw{code:'unavailable'};return{payload:await TOOLS[tool](input||{})}}};
+const gBack=async()=>{const b=back;back=null;if(!b)return;const no=t=>setTimeout(()=>say(t),1200);
+ if(b.error||!b.code)return no(b.error==='access_denied'?T('Google wasn’t connected.','No se conectó Google.'):T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'));
+ try{const j=await gFn('finish',{code:b.code,state:b.state});if(j.connected){gSet(j);if(window.uaGoogle)uaGoogle(1);no(T('Google Calendar connected','Google Calendar conectado'))}
+  else no(j.error==='scope'?T('Tick the calendar boxes on Google’s page so it can sync, then try again.','Marca las casillas del calendario en la página de Google para que sincronice, e inténtalo otra vez.'):T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}
+ catch(e){no(T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}};
 
 /* ---------- weather (Open-Meteo, free, no account) ---------- */
 const wc=c=>c===0||c===1?'clear':c===2?'partly':c===3?'cloudy':c===45||c===48?'fog':c>=51&&c<=57?'drizzle':c>=61&&c<=67||c>=80&&c<=82?'rain':c>=71&&c<=77||c===85||c===86?'snow':c>=95?'storm':'cloudy';
@@ -100,7 +138,16 @@ const weather=async(loc,signal)=>{const r=await fetch(`https://api.open-meteo.co
 const say=(t,o)=>window.uaToast?window.uaToast(t,o):alert(t);
 const unsent=()=>{try{return Object.keys(JSON.parse(get(LS+'outbox')||'{}')||{}).length}catch(e){return 0}};
 let armed=0;
-const UA=window.UA={mail:()=>get(MAIL)||'',weather,
+const LC={black:'#000000',white:'#ffffff',pink:'#ff5f7a',orange:'#ff8a3d',yellow:'#ffb23f',green:'#3ddc97',teal:'#2ed3c6',blue:'#36a3ff',indigo:'#7c7cff',purple:'#a77bff',magenta:'#ff5fd2',gray:'#8a94a6'},LK='ua:logo';
+const MARK='<g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><path d="M152 404L256 150L360 404"/><path d="M152 116V212a104 104 0 0 0 208 0V116"/></g>';
+const lgOf=v=>{const[a,b]=String(v||'').split('-');return LC[a]&&LC[b]&&a!==b?[a,b]:['black','white']},tile=v=>{const[a,b]=lgOf(v);return`<svg viewBox="0 0 512 512" class="lgt" style="color:${LC[b]}" aria-hidden="true"><rect width="512" height="512" rx="116" fill="${LC[a]}"/>${MARK}</svg>`};
+let lgNow='';const logo=v=>{const k=lgOf(v).join('-');if(k===lgNow)return;lgNow=k;put(LK,k==='black-white'?null:k);const d=k==='black-white'?'':k,h=(q,x)=>{const e=document.querySelector(q);if(e)e.href=x};h('link[rel=manifest]',d?`icons/u/${d}.webmanifest`:'manifest.webmanifest');h('link[rel=icon]',d?`icons/u/${d}-192.png`:'icons/icon-192.png');h('link[rel=apple-touch-icon]',d?`icons/u/${d}-192.png`:'icons/icon-192.png')};
+const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
+ gUI:()=>{if(gState===null&&!gWait)gTok().catch(()=>{});const b=(a,t)=>`<button type="button" class="btn g" onclick="UA.${a}()">${t}</button>`;
+  return gState==='on'?`<div class="row" style="justify-content:space-between"><span class="mut" translate="no" style="overflow-wrap:anywhere">${gMail.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span>${b('gOff',T('Disconnect','Desconectar'))}</div>`:gState==='none'?'':b('gOn',gState==='again'?T('Reconnect Google','Volver a conectar Google'):T('Connect Google','Conectar Google'))},
+ gIs:()=>gState,
+ gOn:async()=>{try{const j=await gFn('start');if(j.url)return location.assign(j.url);say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ gOff:async()=>{try{await gFn('disconnect');gSet({connected:false});if(window.uaGoogle)uaGoogle(0)}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  newPassword:()=>login('new'),
  signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
   leaving=true;try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put('ua:auth');location.reload()},
