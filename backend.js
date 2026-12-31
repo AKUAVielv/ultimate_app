@@ -17,22 +17,44 @@ const enter=async(u,fresh)=>{
 
 /* ---------- login ---------- */
 let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
-const css=`.ualock body{overflow:hidden}#ual{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#0e1b20;color:#e8f1f2;font:15px/1.45 Sora,system-ui,sans-serif;overflow:auto}#ual form{width:min(360px,100%);display:grid;gap:12px}#ual img{width:72px;height:72px;border-radius:18px;justify-self:start}#ual h1{font-size:24px;margin:0 0 8px}#ual label{display:grid;gap:4px;font-size:13px;color:#a9c0c5}#ual input{font:16px Sora,system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #2b444d;background:#15272e;color:#e8f1f2;width:100%;box-sizing:border-box}#ual input:focus-visible,#ual button:focus-visible{outline:2px solid #ff7a59;outline-offset:2px}#ual button{font:600 15px Sora,system-ui,sans-serif;padding:13px;border-radius:12px;border:0;background:#ff7a59;color:#1c0d08;cursor:pointer;min-height:44px}#ual button.g{background:none;color:#a9c0c5;font-weight:400;font-size:13px}#ual button:disabled{opacity:.6}#ual p{margin:0;min-height:1.45em;font-size:14px;color:#ffb39e}#ual p.ok{color:#8fd6b0}`;
+const css=`.ualock{zoom:1!important}.ualock,.ualock body{overflow:hidden}
+#ual{--b:#fff;--i:#14171c;--m:#667080;--l:#d9dee5;--f:#f4f6f8;--k:#14171c;--kt:#fff;--e:#c0362c;--g:#1d7a4c;position:fixed;inset:0;height:100dvh;z-index:99999;display:grid;overflow:auto;overscroll-behavior:contain;background:var(--b);color:var(--i);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
+@media(prefers-color-scheme:dark){#ual{--b:#0d0f13;--i:#f2f4f7;--m:#98a2b0;--l:#2a2f38;--f:#15181e;--k:#f2f4f7;--kt:#0d0f13;--e:#ff8a7a;--g:#6fd3a0}}
+#ual *{box-sizing:border-box}
+#ual .in{margin:auto;width:min(100%,360px);display:grid;gap:clamp(24px,5vh,40px)}
+#ual .hd{display:grid;gap:16px;justify-items:center;text-align:center}
+#ual .hd img{width:clamp(64px,10vh,88px);height:auto;aspect-ratio:1;border-radius:24%}
+#ual h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+#ual form{display:grid;gap:12px}
+#ual label{display:block;position:relative}#ual label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#ual input{font:inherit;width:100%;height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--l);background:var(--f);color:var(--i)}
+#ual input::placeholder{color:var(--m);opacity:1}#ual .pw input{padding-right:52px}
+#ual input:focus{outline:none;border-color:var(--i)}
+#ual button{font:inherit;cursor:pointer;border:0;background:none;color:var(--m);min-height:44px;border-radius:14px}
+#ual button.go{height:52px;background:var(--k);color:var(--kt);font-weight:600}#ual button:disabled{opacity:.55}
+#ual button:focus-visible{outline:2px solid var(--i);outline-offset:2px}
+#ual .eye{position:absolute;right:4px;top:4px;width:44px;height:44px;display:grid;place-items:center}#ual .eye svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#ual .eye[aria-pressed=false] .x{display:none}
+#ual p{margin:0;font-size:14px;color:var(--e);text-align:center}#ual p:empty{display:none}#ual p.ok{color:var(--g)}
+#ual .sm{font-size:14px;justify-self:center;padding:0 16px}
+@media(min-width:700px) and (min-height:561px){#ual .in{width:400px}#ual h1{font-size:26px}}
+@media(min-width:1600px) and (min-height:900px){#ual{font-size:18px}#ual .in{width:460px}#ual .hd img{width:104px}#ual h1{font-size:32px}#ual input,#ual button.go{height:60px}#ual .eye{top:8px}#ual p,#ual .sm{font-size:16px}}
+@media(max-height:560px) and (min-width:560px){#ual .in{width:min(100%,680px);grid-template-columns:1fr 1.3fr;align-items:center;gap:32px}}`;
 const login=mode=>{
- if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');box.append(s,document.createElement('form'));const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
+ if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');const w=document.createElement('div');w.className='in';w.innerHTML='<div class="hd"><img src="icons/icon-192.png" alt=""><h1>Ultimate App</h1></div>';w.append(document.createElement('form'));box.append(s,w);const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
  const f=box.querySelector('form'),np=mode==='new';
- f.innerHTML=`<img src="icons/icon-192.png" alt=""><h1>Ultimate App</h1>`+(!sb?`<p>${T('This copy isn’t connected to its database yet.','Esta copia aún no está conectada a su base de datos.')}</p>`:np?
-  `<label>${T('New password','Contraseña nueva')}<input name="p" type="password" autocomplete="new-password" minlength="10" required></label><p role="alert"></p><button>${T('Save password','Guardar contraseña')}</button>${mode==='new'&&get(UID)?`<button type="button" class="g" data-x="close">${T('Cancel','Cancelar')}</button>`:''}`:
-  `<label>${T('Email','Correo')}<input name="e" type="email" autocomplete="username" required></label><label>${T('Password','Contraseña')}<input name="p" type="password" autocomplete="current-password" required></label><p role="alert"></p><button>${T('Sign in','Entrar')}</button><button type="button" class="g" data-x="forgot">${T('I forgot my password','He olvidado mi contraseña')}</button>`);
+ const eye=`<button type="button" class="eye" data-x="eye" aria-pressed="false" aria-label="${T('Show password','Mostrar contraseña')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="x" d="M4 4l16 16"/></svg></button>`,fi=(l,a)=>`<label><span>${l}</span><input placeholder="${l}" ${a} required></label>`;
+ f.innerHTML=!sb?`<p>${T('This copy isn’t connected to its database yet.','Esta copia aún no está conectada a su base de datos.')}</p>`:np?
+  `<div class="pw">${fi(T('New password','Contraseña nueva'),'name="p" type="password" autocomplete="new-password" minlength="10"').replace('</label>',eye+'</label>')}</div><p role="alert"></p><button class="go">${T('Save password','Guardar contraseña')}</button>${get(UID)?`<button type="button" class="sm" data-x="close">${T('Cancel','Cancelar')}</button>`:''}`:
+  `${fi(T('Email','Correo'),'name="e" type="email" inputmode="email" autocapitalize="none" autocomplete="username"')}<div class="pw">${fi(T('Password','Contraseña'),'name="p" type="password" autocomplete="current-password"').replace('</label>',eye+'</label>')}</div><p role="alert"></p><button class="go">${T('Sign in','Entrar')}</button><button type="button" class="sm" data-x="forgot">${T('Forgot password?','¿Contraseña olvidada?')}</button>`;
  const msg=(t,ok)=>{const p=f.querySelector('p');p.textContent=t;p.className=ok?'ok':''};
- f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button');b.disabled=true;msg('');
+ f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('.go');b.disabled=true;msg('');
   try{if(np){const r=await sb.auth.updateUser({password:f.p.value});if(r.error)throw r.error;await enter(r.data.user);}
    else{const r=await sb.auth.signInWithPassword({email:f.e.value.trim(),password:f.p.value});if(r.error)throw r.error;await enter(r.data.user,true)}}
   catch(e){const c=e&&e.code,s=e&&e.status;msg(c==='invalid_credentials'?T('Wrong email or password.','Correo o contraseña incorrectos.'):c==='weak_password'?T('Choose a longer or less common password.','Elige una contraseña más larga o menos común.'):c==='same_password'?T('That’s already your password.','Esa ya es tu contraseña.'):s===429?T('Too many attempts. Wait a few minutes.','Demasiados intentos. Espera unos minutos.'):!s?T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'):T('That didn’t work. Try again.','No ha funcionado. Inténtalo de nuevo.'))}
   b.disabled=false};
- f.onclick=async ev=>{const x=ev.target.dataset&&ev.target.dataset.x;if(x==='close')return hideLogin();if(x!=='forgot')return;const e=f.e.value.trim();if(!e){f.e.focus();return msg(T('Type your email first.','Escribe primero tu correo.'))}
-  ev.target.disabled=true;try{const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split(/[?#]/)[0]});if(r.error)throw r.error;msg(T('If that account exists, an email is on its way.','Si esa cuenta existe, el correo está en camino.'),1)}catch(q){msg(T('That didn’t work. Try again in a while.','No ha funcionado. Inténtalo en un rato.'))}ev.target.disabled=false};
- const i=f.querySelector('input');if(i)setTimeout(()=>i.focus(),50)};
+ f.onclick=async ev=>{const tb=ev.target.closest('[data-x]'),x=tb&&tb.dataset.x;if(x==='eye'){ev.preventDefault();const on=f.p.type==='password';f.p.type=on?'text':'password';tb.setAttribute('aria-pressed',on);tb.setAttribute('aria-label',on?T('Hide password','Ocultar contraseña'):T('Show password','Mostrar contraseña'));return}if(x==='close')return hideLogin();if(x!=='forgot')return;const e=f.e.value.trim();if(!e){f.e.focus();return msg(T('Type your email first.','Escribe primero tu correo.'))}
+  tb.disabled=true;try{const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split(/[?#]/)[0]});if(r.error)throw r.error;msg(T('If that account exists, an email is on its way.','Si esa cuenta existe, el correo está en camino.'),1)}catch(q){msg(T('That didn’t work. Try again in a while.','No ha funcionado. Inténtalo en un rato.'))}tb.disabled=false};
+ const i=f.querySelector('input');if(i&&matchMedia('(hover:hover)').matches)setTimeout(()=>i.focus(),50)};
 
 /* ---------- documents ---------- */
 const known={};let last='',cb=null,ecb=null,chan=null,busy=null,again=false,timer=null;

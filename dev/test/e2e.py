@@ -16,7 +16,7 @@ async def dev(b,cfg='phC',lang='en-GB'):
     p=await c.new_page();p.errs=[];p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
     await p.goto(U);await p.wait_for_timeout(900);return c,p
 async def signin(p,e,w):
-    await p.fill('#ual [name=e]',e);await p.fill('#ual [name=p]',w);await p.click('#ual form button');await p.wait_for_timeout(2500)
+    await p.fill('#ual [name=e]',e);await p.fill('#ual [name=p]',w);await p.click('#ual .go');await p.wait_for_timeout(2500)
 tab=lambda p,t:p.evaluate("t=>document.querySelector('#tabs [data-v='+t+']').click()",t)
 wake=lambda p:p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 cache="JSON.parse(localStorage.getItem('planner:cache')||'{}')"

@@ -9,7 +9,7 @@ def cut(start,end,new):
 # head
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s,count=1)
 r('<title>Ultimate App</title>','<title>Ultimate App</title>\n<meta name="robots" content="noindex">\n<meta name="theme-color" content="#0e1b20">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icons/icon-192.png">\n<link rel="apple-touch-icon" href="icons/icon-192.png">\n<script src="config.js"></script>\n<script src="vendor/supabase.js"></script>\n<script src="backend.js"></script>')
-r('content="width=device-width, initial-scale=1"','content="width=device-width, initial-scale=1, viewport-fit=cover"')
+s,k=re.subn(r'<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>\n','',s);assert k==1,k # same system font as inside Claude
 # personal data out of the code
 i=s.index("if(m&&!S.meta.impMaps1&&S.meta.wsheet===");j=s.index('MAPS1.forEach',i);k=s.index('mig=true}',j)+9
 print('removed migration:',len(s[i:k]));s=s[:i]+s[k:]

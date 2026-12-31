@@ -23,6 +23,6 @@ async def main():
     await p.reload();await p.wait_for_timeout(2500);await tab(p,'me');await p.wait_for_timeout(1500);ok('suggestion reaches owner','More colors please' in await p.evaluate("document.getElementById('app').textContent"));ok('owner inbox hidden from friend','Tus sugerencias' in (x:=await f.evaluate("document.getElementById('app').textContent")) or 'Your suggestions' in x)
     async with p.expect_download() as d:await p.evaluate("UA.download()")
     j=json.load(open(await (await d.value).path()));ok('backup file',len(j['docs'])>=6 and 'meta' in j['docs'])
-    await p.evaluate("UA.newPassword()");await p.wait_for_timeout(200);await p.fill('#ual [name=p]','ownerpass1234');await p.click('#ual form button');await p.wait_for_timeout(1200);ok('password changed',await p.locator('#ual').count()==0)
+    await p.evaluate("UA.newPassword()");await p.wait_for_timeout(200);await p.fill('#ual [name=p]','ownerpass1234');await p.click('#ual .go');await p.wait_for_timeout(1200);ok('password changed',await p.locator('#ual').count()==0)
     print('errs',p.errs,q.errs,f.errs)
 asyncio.run(main())
