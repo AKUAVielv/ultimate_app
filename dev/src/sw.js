@@ -9,3 +9,7 @@ self.addEventListener('fetch',e=>{const rq=e.request,u=new URL(rq.url);if(rq.met
  if(lib||/\/(cities|world)\.json$/.test(u.pathname)){e.respondWith(caches.match(rq).then(c=>c||fetch(rq).then(r=>keep(rq,r))));return}
  e.respondWith((async()=>{const c=await caches.match(key,{ignoreSearch:true}),net=fetch(rq.mode==='navigate'?rq.url:rq,{cache:'no-cache'}).then(r=>keep(key,r));if(!c)return net;
   net.catch(()=>{});return Promise.race([net.then(r=>r.ok?r:c).catch(()=>c),new Promise(r=>setTimeout(()=>r(c),4000))])})())});
+
+/* Notifications */
+self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(m.t||'Ultimate App',{body:m.b||'',tag:m.k||'ua',renotify:true,icon:/^[a-z]+-[a-z]+$/.test(m.i||'')&&m.i!=='black-white'?`icons/u/${m.i}-192.png`:'icons/icon-192.png',badge:'icons/badge.png',data:{go:m.go||'home'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const go=(e.notification.data||{}).go||'home';e.waitUntil((async()=>{const L=await clients.matchAll({type:'window',includeUncontrolled:true}),c=L.find(x=>x.url.startsWith(self.registration.scope)&&!/privacy/.test(x.url));if(c){try{await c.focus();c.postMessage({go});return}catch(x){}}await clients.openWindow('./?go='+go)})())});

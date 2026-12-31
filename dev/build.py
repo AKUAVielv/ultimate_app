@@ -51,6 +51,17 @@ r("if(typeof s.askBeforeDeleting==='boolean')","if(s.logo&&UA.LC[s.logo.backgrou
 r('"askBeforeDeleting":false}','"askBeforeDeleting":false,"logo":{"background":"black","letters":"white"}}',2)
 r("how my habit dials look;","how my habit dials look; the background and letter colors of my logo (black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta or gray, two different ones);")
 r("cómo se ven las esferas de mis hábitos","los colores de fondo y de letras de mi logo (en inglés: black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta o gray, dos distintos); cómo se ven las esferas de mis hábitos")
+# notifications: settings card, defaults and setup code
+r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+"const SETG=[")
+r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defaults']],['notif','Notifications','Notificaciones',['Notifications','Notificaciones']],")
+r(" h+=uiSetCard();"," h+=ntfCard();h+=uiSetCard();")
+r(" feattg:e=>{"," ntftg:e=>{const k=e.dataset.k;ntfSet(k,{on:!ntfOf(k).on})},ntfhide:()=>{S.meta.ntf={...(S.meta.ntf||{}),hide:!(S.meta.ntf||{}).hide};saveMeta()},\n feattg:e=>{")
+r("bdremt:e=>{","ntft:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;ntfSet(e.dataset.k,{t:e.value});return true},bdremt:e=>{")
+r(".nsw:disabled{",".navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
+r('"logo":{"background":"black","letters":"white"}}','"logo":{"background":"black","letters":"white"},"notifications":{"morning":"08:00","habitsLeft":"21:00","streakAtRisk":"22:30","payments":"10:00","birthdays":null,"tasks":false,"hideDetails":false}}',2)
+r("how my habit dials look; the background","which notifications I want and at what time (a morning summary, habits left for a green day, a streak about to end, payments the day before, birthdays, tasks at their time) and whether to hide details on the lock screen; how my habit dials look; the background")
+r("los colores de fondo y de letras de mi logo","qué notificaciones quiero y a qué hora (resumen de la mañana, hábitos que faltan para un día verde, racha a punto de acabar, pagos el día antes, cumpleaños, tareas a su hora) y si ocultar los detalles en la pantalla de bloqueo; los colores de fondo y de letras de mi logo")
+r("if(s.logo&&UA.LC","{const q=s.notifications;if(q&&typeof q==='object'){const n={...(M.ntf||{})};for(const[f,k]of[['morning','m'],['habitsLeft','h'],['streakAtRisk','s'],['payments','b'],['birthdays','d']]){const v=q[f];if(v===null||v===false)n[k]={...(n[k]||{}),on:false};else if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v||''))n[k]={on:true,t:v}}if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.hideDetails==='boolean')n.hide=q.hideDetails;M.ntf=n}}if(s.logo&&UA.LC")
 # Google isn't connected in this version yet: no messages about it
 m=re.search(r"const toast=\((\w+)[^)]*\)=>\{",s);assert m;s=s[:m.end()]+"if(G.state==='unavailable'&&/Google/.test(%s))return;"%m[1]+s[m.end():]
 for w in['Claude','u_eOG','hist.json','exp.json','1rkhG7','Villalegre']:
@@ -58,6 +69,6 @@ for w in['Claude','u_eOG','hist.json','exp.json','1rkhG7','Villalegre']:
     if L:print('still there:',w,len(L),L[:12])
 open(O+'index.html','w',encoding='utf8').write(s)
 for f in('cities.json','world.json'):shutil.copy(SRC+'/'+f,O+f)
-b=open(W+'/src/backend.js').read();open(O+'backend.js','w').write(b)
+b=open(W+'/src/backend.js',encoding='utf8').read();open(O+'backend.js','w').write(b)
 v=hashlib.sha1((s+b).encode()).hexdigest()[:8];open(O+'sw.js','w').write(open(W+'/src/sw.js').read().replace("'ua-1'","'ua-%s'"%v))
 print('built',v,len(s))

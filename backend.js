@@ -4,7 +4,7 @@ const C=window.UA_CONFIG||{},UID='ua:uid',MAIL='ua:mail',ADM='ua:admin',LS='plan
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const ES=()=>{const l=document.documentElement.lang;return get(UID)&&l?l.startsWith('es'):/^es/i.test(navigator.language||'')};
 const T=(a,b)=>ES()?b:a;
-let back=null;try{const q=new URLSearchParams(location.search);if((q.get('state')||'').startsWith('g.')){back={state:q.get('state'),code:q.get('code'),error:q.get('error')};history.replaceState(null,'',location.pathname)}}catch(e){}
+let back=null,go='';try{const q=new URLSearchParams(location.search);if(q.get('go')){go=/^[a-z]{2,6}$/.test(q.get('go'))?q.get('go'):'';history.replaceState(null,'',location.pathname)}if((q.get('state')||'').startsWith('g.')){back={state:q.get('state'),code:q.get('code'),error:q.get('error')};history.replaceState(null,'',location.pathname)}}catch(e){}
 const sb=C.url&&C.key?supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ua:auth'}}):null;
 let ready,isReady=new Promise(r=>ready=r),leaving=false;
 /* keep: device settings such as text size and layout stay when the account changes */
@@ -14,7 +14,7 @@ const enter=async(u,fresh)=>{
  if(get(UID)&&get(UID)!==u.id)wipe();
  put(UID,u.id);put(MAIL,u.email||'');
  if(fresh||get(ADM)==null){try{const r=await sb.rpc('is_admin');if(!r.error)put(ADM,r.data?'1':'0')}catch(e){}}
- hideLogin();ready();gBack()};
+ hideLogin();ready();gBack();pCheck()};
 
 /* ---------- login ---------- */
 let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
@@ -130,6 +130,21 @@ const gBack=async()=>{const b=back;back=null;if(!b)return;const no=t=>setTimeout
   else no(j.error==='scope'?T('Tick the calendar boxes on Google’s page so it can sync, then try again.','Marca las casillas del calendario en la página de Google para que sincronice, e inténtalo otra vez.'):T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}
  catch(e){no(T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}};
 
+/* ---------- notifications on this device ---------- */
+const PK='ua:push';let pState=null; /* 'none' not possible here, 'blocked', 'off', 'on' */
+const pSet=v=>{const o=pState;pState=v;if(o!==v&&window.uaDraw)uaDraw()},pCan=()=>'Notification'in window&&'PushManager'in window&&'serviceWorker'in navigator;
+const pReg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,x)=>setTimeout(()=>x(Error('worker')),10000))]);
+const pFn=async b=>{const r=await sb.functions.invoke('notify',{body:b});if(r.error)throw r.error;return r.data||{}};
+const pNew=async reg=>{const k=(await pFn({action:'key'})).key,b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b})};
+const pSave=async(reg,s)=>{const row=x=>{const j=x.toJSON();return{endpoint:x.endpoint,user_id:uid(),p256dh:j.keys.p256dh,auth:j.keys.auth,tz:TZ(),seen_at:new Date().toISOString()}};let r=await sb.from('push_subs').upsert(row(s),{onConflict:'endpoint'});
+ if(r.error&&r.error.code==='42501'){await s.unsubscribe();s=await pNew(reg);r=await sb.from('push_subs').upsert(row(s),{onConflict:'endpoint'})} /* this browser belonged to another account */
+ if(r.error)throw r.error;put(PK,JSON.stringify([s.endpoint,TZ(),new Date().toLocaleDateString('sv')]));return s};
+const pCheck=async()=>{if(!pCan())return pSet('none');if(Notification.permission==='denied')return pSet('blocked');if(Notification.permission!=='granted'||!get(PK))return pSet('off');pSet('on');
+ try{const reg=await pReg(),s=await reg.pushManager.getSubscription();if(!s)await pSave(reg,await pNew(reg));else if(JSON.stringify([s.endpoint,TZ(),new Date().toLocaleDateString('sv')])!==get(PK))await pSave(reg,s)}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pState&&!leaving)pCheck()});
+const pStop=async()=>{const reg=await pReg(),s=await reg.pushManager.getSubscription();if(s){await sb.from('push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}put(PK)};
+if(pCan())navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&typeof e.data.go==='string'&&window.uaGo)uaGo(e.data.go)});
+
 /* ---------- weather (Open-Meteo, free, no account) ---------- */
 const wc=c=>c===0||c===1?'clear':c===2?'partly':c===3?'cloudy':c===45||c===48?'fog':c>=51&&c<=57?'drizzle':c>=61&&c<=67||c>=80&&c<=82?'rain':c>=71&&c<=77||c===85||c===86?'snow':c>=95?'storm':'cloudy';
 const weather=async(loc,signal)=>{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+loc.lat).toFixed(3)}&longitude=${(+loc.lon).toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`,{signal});if(!r.ok)throw{code:r.status===429?'rate_limited':'error'};const j=await r.json();return{temp:j.current.temperature_2m,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],code:wc(j.current.weather_code),src:'Open-Meteo',obs:String(j.current.time||'').slice(11,16)}};
@@ -148,9 +163,15 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  gIs:()=>gState,
  gOn:async()=>{try{const j=await gFn('start');if(j.url)return location.assign(j.url);say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  gOff:async()=>{try{await gFn('disconnect');gSet({connected:false});if(window.uaGoogle)uaGoogle(0)}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ go,pIs:()=>pState,
+ pOn:async()=>{let p='';try{p=await Notification.requestPermission()}catch(e){}if(p!=='granted')return pCheck();
+  try{const reg=await pReg();await pSave(reg,await reg.pushManager.getSubscription()||await pNew(reg));pSet('on');say(T('This device will get your notifications','Este dispositivo recibirá tus notificaciones'))}
+  catch(e){say(T('It couldn’t be set up. Check your connection and try again.','No se pudo activar. Comprueba tu conexión e inténtalo otra vez.'))}},
+ pOff:async()=>{try{await pStop();pSet('off')}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ pTest:async()=>{try{const reg=await pReg(),s=await reg.pushManager.getSubscription(),j=s?await pFn({action:'test',endpoint:s.endpoint}):{};if(j.result==='ok')return say(T('Test sent','Prueba enviada'));if(j.result==='gone'||j.error==='device'||!s){await pSave(reg,await pNew(reg));return say(T('Renewed on this device. Send the test again.','Renovado en este dispositivo. Envía la prueba otra vez.'))}throw 0}catch(e){say(T('The test didn’t go out. Try again.','La prueba no salió. Inténtalo de nuevo.'))}},
  newPassword:()=>login('new'),
  signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
-  leaving=true;try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put('ua:auth');location.reload()},
+  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put('ua:auth');location.reload()},
  download:async()=>{try{const D={};let from=0;for(;;){const r=await sb.from('docs').select('id,data').eq('user_id',uid()).order('id').range(from,from+499);if(r.error)throw r.error;r.data.forEach(d=>D[d.id]=d.data);if(r.data.length<500)break;from+=500}
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ultimate-app',v:1,docs:D})],{type:'application/json'}));a.download='ultimate-app-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   catch(e){say(T('Couldn’t download it. Check your connection.','No se pudo descargar. Comprueba tu conexión.'))}},
