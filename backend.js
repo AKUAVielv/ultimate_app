@@ -1,0 +1,106 @@
+/* Login, storage and sync. Gives the app the same small interface it already uses (window.claude.use). */
+(()=>{
+const C=window.UA_CONFIG||{},UID='ua:uid',MAIL='ua:mail',ADM='ua:admin',LS='planner:';
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const ES=()=>{const l=document.documentElement.lang;return get(UID)&&l?l.startsWith('es'):/^es/i.test(navigator.language||'')};
+const T=(a,b)=>ES()?b:a;
+const sb=C.url&&C.key?supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ua:auth'}}):null;
+let ready,isReady=new Promise(r=>ready=r),leaving=false;
+/* keep: device settings such as text size and layout stay when the account changes */
+const KEEP=['bg','calmode','phoneview','pcview','device','fsz'].map(k=>LS+k);
+const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(LS)&&!KEEP.includes(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const enter=async(u,fresh)=>{
+ if(get(UID)&&get(UID)!==u.id)wipe();
+ put(UID,u.id);put(MAIL,u.email||'');
+ if(fresh||get(ADM)==null){try{const r=await sb.rpc('is_admin');if(!r.error)put(ADM,r.data?'1':'0')}catch(e){}}
+ hideLogin();ready()};
+
+/* ---------- login ---------- */
+let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
+const css=`.ualock body{overflow:hidden}#ual{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#0e1b20;color:#e8f1f2;font:15px/1.45 Sora,system-ui,sans-serif;overflow:auto}#ual form{width:min(360px,100%);display:grid;gap:12px}#ual img{width:72px;height:72px;border-radius:18px;justify-self:start}#ual h1{font-size:24px;margin:0 0 8px}#ual label{display:grid;gap:4px;font-size:13px;color:#a9c0c5}#ual input{font:16px Sora,system-ui,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #2b444d;background:#15272e;color:#e8f1f2;width:100%;box-sizing:border-box}#ual input:focus-visible,#ual button:focus-visible{outline:2px solid #ff7a59;outline-offset:2px}#ual button{font:600 15px Sora,system-ui,sans-serif;padding:13px;border-radius:12px;border:0;background:#ff7a59;color:#1c0d08;cursor:pointer;min-height:44px}#ual button.g{background:none;color:#a9c0c5;font-weight:400;font-size:13px}#ual button:disabled{opacity:.6}#ual p{margin:0;min-height:1.45em;font-size:14px;color:#ffb39e}#ual p.ok{color:#8fd6b0}`;
+const login=mode=>{
+ if(!box){const s=document.createElement('style');s.textContent=css;box=document.createElement('div');box.id='ual';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('translate','no');box.append(s,document.createElement('form'));const add=()=>{document.body.appendChild(box);document.documentElement.classList.add('ualock')};document.body?add():addEventListener('DOMContentLoaded',add)}
+ const f=box.querySelector('form'),np=mode==='new';
+ f.innerHTML=`<img src="icons/icon-192.png" alt=""><h1>Ultimate App</h1>`+(!sb?`<p>${T('This copy isn’t connected to its database yet.','Esta copia aún no está conectada a su base de datos.')}</p>`:np?
+  `<label>${T('New password','Contraseña nueva')}<input name="p" type="password" autocomplete="new-password" minlength="10" required></label><p role="alert"></p><button>${T('Save password','Guardar contraseña')}</button>${mode==='new'&&get(UID)?`<button type="button" class="g" data-x="close">${T('Cancel','Cancelar')}</button>`:''}`:
+  `<label>${T('Email','Correo')}<input name="e" type="email" autocomplete="username" required></label><label>${T('Password','Contraseña')}<input name="p" type="password" autocomplete="current-password" required></label><p role="alert"></p><button>${T('Sign in','Entrar')}</button><button type="button" class="g" data-x="forgot">${T('I forgot my password','He olvidado mi contraseña')}</button>`);
+ const msg=(t,ok)=>{const p=f.querySelector('p');p.textContent=t;p.className=ok?'ok':''};
+ f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button');b.disabled=true;msg('');
+  try{if(np){const r=await sb.auth.updateUser({password:f.p.value});if(r.error)throw r.error;await enter(r.data.user);}
+   else{const r=await sb.auth.signInWithPassword({email:f.e.value.trim(),password:f.p.value});if(r.error)throw r.error;await enter(r.data.user,true)}}
+  catch(e){const c=e&&e.code,s=e&&e.status;msg(c==='invalid_credentials'?T('Wrong email or password.','Correo o contraseña incorrectos.'):c==='weak_password'?T('Choose a longer or less common password.','Elige una contraseña más larga o menos común.'):c==='same_password'?T('That’s already your password.','Esa ya es tu contraseña.'):s===429?T('Too many attempts. Wait a few minutes.','Demasiados intentos. Espera unos minutos.'):!s?T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'):T('That didn’t work. Try again.','No ha funcionado. Inténtalo de nuevo.'))}
+  b.disabled=false};
+ f.onclick=async ev=>{const x=ev.target.dataset&&ev.target.dataset.x;if(x==='close')return hideLogin();if(x!=='forgot')return;const e=f.e.value.trim();if(!e){f.e.focus();return msg(T('Type your email first.','Escribe primero tu correo.'))}
+  ev.target.disabled=true;try{const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split(/[?#]/)[0]});if(r.error)throw r.error;msg(T('If that account exists, an email is on its way.','Si esa cuenta existe, el correo está en camino.'),1)}catch(q){msg(T('That didn’t work. Try again in a while.','No ha funcionado. Inténtalo en un rato.'))}ev.target.disabled=false};
+ const i=f.querySelector('input');if(i)setTimeout(()=>i.focus(),50)};
+
+/* ---------- documents ---------- */
+const known={};let last='',cb=null,ecb=null,chan=null,busy=null,again=false,timer=null;
+const uid=()=>get(UID);
+const pull=async all=>{ /* everything the first time, then only what changed */
+ const out=[],size=500;let from=0;
+ for(;;){let q=sb.from('docs').select('id,data,updated_at').eq('user_id',uid());if(!all&&last)q=q.gte('updated_at',new Date(Date.parse(last)-10000).toISOString());
+  const r=await q.order('updated_at').order('id').range(from,from+size-1);if(r.error)throw r.error;
+  for(const d of r.data){if(!last||Date.parse(d.updated_at)>Date.parse(last))last=d.updated_at;if(known[d.id]!==d.updated_at){known[d.id]=d.updated_at;out.push(d)}}
+  if(r.data.length<size)return out;from+=size}};
+const give=L=>cb&&cb({metadata:{fromCache:false},docs:L.map(d=>({id:d.id,data:()=>d.data}))});
+const changes=()=>{if(!cb||leaving)return;if(window.uaFlush&&unsent()&&navigator.onLine)uaFlush();if(busy){again=true;return}
+ busy=pull(false).then(L=>{if(L.length)give(L)}).catch(()=>{}).finally(()=>{busy=null;if(again){again=false;changes()}})};
+let live=false;
+const listen=()=>{if(chan)return;const soon=()=>{clearTimeout(timer);timer=setTimeout(changes,250)};
+ chan=sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+uid()},soon).subscribe(s=>{live=s==='SUBSCRIBED';if(live)soon()})};
+setInterval(()=>{if((!live||unsent())&&document.visibilityState==='visible')changes()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')changes()});
+addEventListener('online',changes);
+
+const docs={onSnapshot:(f,err)=>{let dead=false;cb=s=>{if(!dead)f(s)};
+  pull(true).then(L=>{if(dead)return;listen();give(L)}).catch(e=>{if(!dead)err&&err(e)});
+  return()=>{dead=true;for(const k in known)delete known[k];last=''}}};
+const docRef=id=>({
+ get:async()=>{const r=await sb.from('docs').select('data').eq('user_id',uid()).eq('id',id).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data?r.data.data:undefined}},
+ set:async v=>{const r=await sb.from('docs').upsert({user_id:uid(),id,data:v},{onConflict:'user_id,id'}).select('updated_at').single();if(r.error)throw r.error;known[id]=r.data.updated_at},
+ delete:async()=>{const r=await sb.from('docs').delete().eq('user_id',uid()).eq('id',id);if(r.error)throw r.error}});
+const sugRef=u=>({
+ get:async()=>{const r=await sb.from('suggestions').select('items').eq('user_id',u).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data?{items:r.data.items}:undefined}},
+ set:async v=>{const items=v.items||[];const r=u===uid()?await sb.from('suggestions').upsert({user_id:u,items},{onConflict:'user_id'}):await sb.from('suggestions').update({items}).eq('user_id',u);if(r.error)throw r.error;if(sugGo)sugGo()}});
+let sugGo=null;
+const sugs={onSnapshot:(f,err)=>{const go=sugGo=()=>sb.from('suggestions').select('user_id,items').then(r=>r.error?err&&err(r.error):f({docs:r.data.map(x=>({id:x.user_id,data:()=>({items:x.items})}))}));go();
+  const c=sb.channel('sug').on('postgres_changes',{event:'*',schema:'public',table:'suggestions'},go).subscribe();return()=>sb.removeChannel(c)}};
+const db={collection:p=>p==='suggestions'?sugs:docs,doc:p=>{const a=p.split('/'),id=a.pop();return a[0]==='suggestions'?sugRef(id):docRef(id)}};
+const user={id:async()=>uid(),admin:()=>get(ADM)==='1'};
+window.claude={use:async n=>{if(n!=='db'&&n!=='user')return null;await isReady;return n==='db'?db:user}};
+
+/* ---------- weather (Open-Meteo, free, no account) ---------- */
+const wc=c=>c===0||c===1?'clear':c===2?'partly':c===3?'cloudy':c===45||c===48?'fog':c>=51&&c<=57?'drizzle':c>=61&&c<=67||c>=80&&c<=82?'rain':c>=71&&c<=77||c===85||c===86?'snow':c>=95?'storm':'cloudy';
+const weather=async(loc,signal)=>{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+loc.lat).toFixed(3)}&longitude=${(+loc.lon).toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`,{signal});if(!r.ok)throw{code:r.status===429?'rate_limited':'error'};const j=await r.json();return{temp:j.current.temperature_2m,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],code:wc(j.current.weather_code),src:'Open-Meteo',obs:String(j.current.time||'').slice(11,16)}};
+
+/* ---------- account ---------- */
+const say=(t,o)=>window.uaToast?window.uaToast(t,o):alert(t);
+const unsent=()=>{try{return Object.keys(JSON.parse(get(LS+'outbox')||'{}')||{}).length}catch(e){return 0}};
+let armed=0;
+const UA=window.UA={mail:()=>get(MAIL)||'',weather,
+ newPassword:()=>login('new'),
+ signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
+  leaving=true;try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put('ua:auth');location.reload()},
+ download:async()=>{try{const D={};let from=0;for(;;){const r=await sb.from('docs').select('id,data').eq('user_id',uid()).order('id').range(from,from+499);if(r.error)throw r.error;r.data.forEach(d=>D[d.id]=d.data);if(r.data.length<500)break;from+=500}
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ultimate-app',v:1,docs:D})],{type:'application/json'}));a.download='ultimate-app-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  catch(e){say(T('Couldn’t download it. Check your connection.','No se pudo descargar. Comprueba tu conexión.'))}},
+ pick:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>i.files[0]&&UA.restore(i.files[0]);i.click()},
+ restore:async file=>{let j;try{j=JSON.parse(await file.text())}catch(e){}
+  const ok=j&&j.app==='ultimate-app'&&j.docs&&typeof j.docs==='object'&&Object.entries(j.docs).every(([k,v])=>k.length<=80&&v&&typeof v==='object');if(!ok)return say(T('That file isn’t a backup of this app.','Ese archivo no es una copia de esta app.'));
+  const E=Object.entries(j.docs);say(T('Restoring your data','Restaurando tus datos'));
+  try{let L=[],n=0;const send=async()=>{if(!L.length)return;const r=await sb.from('docs').upsert(L,{onConflict:'user_id,id'});if(r.error)throw r.error;L=[];n=0};
+   for(const [id,data] of E){const z=JSON.stringify(data).length;if(L.length&&(n+z>7e5||L.length>=100))await send();L.push({user_id:uid(),id,data});n+=z}await send();
+   leaving=true;wipe();location.reload()}
+  catch(e){say(T('It stopped halfway. Check your connection and restore the file again.','Se paró a medias. Comprueba tu conexión y restaura el archivo otra vez.'))}}};
+
+/* ---------- start ---------- */
+if(!sb)login();else{
+ const known0=get(UID);let recover=false;
+ sb.auth.onAuthStateChange((e,s)=>{if(e==='PASSWORD_RECOVERY'){recover=true;setTimeout(()=>login('new'),0)}else if(e==='SIGNED_OUT'&&!leaving&&get(UID)){setTimeout(()=>login(),0)}});
+
+ sb.auth.getSession().then(({data,error})=>{const s=data&&data.session;if(s){if(!recover)enter(s.user);return}
+  if(known0&&(error||!navigator.onLine)&&get('ua:auth')){hideLogin();return ready()} /* offline: open with what's saved here */
+  login()})}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
