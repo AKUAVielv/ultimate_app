@@ -26,7 +26,7 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 
 public final class Main extends Activity {
-  private TextView num, state, t1, t2, t3; private Button b1, b2, b3, go; private boolean busy, asked;
+  private TextView num, state, t1, t2, t3; private Button b1, b2, b3, go; private boolean busy; private final java.util.Set<String> asked = new java.util.HashSet<>();
   private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
   private TextView text(LinearLayout p, String s, float size, int color, boolean bold) { TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(getColor(color)); if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.addView(t); return t; }
@@ -72,10 +72,10 @@ public final class Main extends Activity {
     Steps.prefs(this).edit().putString("addr", a).remove("at").remove("r").remove("x").apply(); Sync.plan(this); draw(); send();
   }
   private void allow() {
-    boolean rd = Steps.has(this, Steps.READ);
-    // after refusing twice Android no longer asks: open Health Connect's own page instead
-    if (asked && !shouldShowRequestPermissionRationale(rd ? Steps.BACK : Steps.READ)) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName())); return; } catch (RuntimeException e) { /* ask again below */ } }
-    asked = true; requestPermissions(Steps.knows(this, Steps.BACK) ? new String[]{Steps.READ, Steps.BACK} : new String[]{Steps.READ}, 1);
+    boolean rd = Steps.has(this, Steps.READ); String want = rd ? Steps.BACK : Steps.READ;
+    // once it was refused Android may no longer ask: open Health Connect's own page instead
+    if (asked.contains(want) && !shouldShowRequestPermissionRationale(want)) { try { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName())); return; } catch (RuntimeException e) { /* ask again below */ } }
+    asked.add(want); requestPermissions(rd || !Steps.knows(this, Steps.BACK) ? new String[]{want} : new String[]{Steps.READ, Steps.BACK}, 1);
   }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); draw(); send(); }
   @android.annotation.SuppressLint("BatteryLife")

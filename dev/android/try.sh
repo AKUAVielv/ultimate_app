@@ -8,7 +8,7 @@ print(*( [(int(m[0][1])+int(m[0][3]))//2,(int(m[0][2])+int(m[0][4]))//2] if m el
 adb install -r dev/android/app/build/outputs/apk/debug/app-debug.apk; sleep 45; adb logcat -c
 adb shell am start -W -n $P/.Main; shot 1_start; tap Allow; sleep 8; shot 2_permission
 U() { adb shell uiautomator dump /sdcard/v.xml >/dev/null; echo "--- $1"; adb shell cat /sdcard/v.xml | grep -oE 'text="[^"]+"' ; adb shell dumpsys activity activities | grep "topResumedActivity"; }
-U first > $O/ask.txt; tap "Get started"; sleep 10; shot 2b_permission; U second >> $O/ask.txt; adb logcat -d | grep -iE "PermissionsActivity|healthconnect|HealthConnect|GrantPerm|$P" | grep -viE "ApkAssets|PackageWatchdog|ziparchive" | tail -50 > $O/hc.txt; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK
+U first > $O/ask.txt; tap "Get started"; sleep 10; shot 2b_permission; U second >> $O/ask.txt; tap Steps; sleep 2; tap Allow; sleep 6; shot 2c; U third >> $O/ask.txt; tap Allow; sleep 6; shot 2d; U fourth >> $O/ask.txt; adb shell dumpsys package $P | grep "health.*granted" >> $O/ask.txt; adb logcat -d | grep -iE "PermissionsActivity|healthconnect|HealthConnect|GrantPerm|$P" | grep -viE "ApkAssets|PackageWatchdog|ziparchive" | tail -50 > $O/hc.txt; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK
 adb shell dumpsys package $P | grep -i "health" > $O/perms.txt; adb shell pm grant $P android.permission.health.READ_STEPS; adb shell pm grant $P android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
 adb shell am force-stop $P
 K=$(printf 'z%.0s' $(seq 43)); echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"addr\">https://fnobwuukuuhsbvgguvdg.supabase.co/functions/v1/steps/$K</string></map>" > /tmp/steps.xml
