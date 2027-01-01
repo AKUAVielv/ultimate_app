@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs the app on a virtual phone: permission screen, a wrong address, the job in the background. Results go to out/.
+set -x; P=app.ultimate.steps; O=out; shot() { sleep 3; adb exec-out screencap -p > $O/$1.png; }
+tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | python3 -c "
+import re,sys
+L=re.findall(r'text=\"([^\"]*)\".*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',sys.stdin.read());m=[x for x in L if x[0]==sys.argv[1]]
+print(*( [(int(m[0][1])+int(m[0][3]))//2,(int(m[0][2])+int(m[0][4]))//2] if m else []))" "$1" | xargs -r adb shell input tap; }
+adb install -r dev/android/app/build/outputs/apk/debug/app-debug.apk; adb logcat -c
+adb shell am start -W -n $P/.Main; shot 1_start; tap Allow; sleep 5; shot 2_permission; adb shell input keyevent BACK; sleep 1
+adb shell pm grant $P android.permission.health.READ_STEPS; adb shell pm grant $P android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
+adb shell am force-stop $P
+K=$(printf 'z%.0s' $(seq 43)); echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"addr\">https://fnobwuukuuhsbvgguvdg.supabase.co/functions/v1/steps/$K</string></map>" > /tmp/steps.xml
+adb push /tmp/steps.xml /data/local/tmp/; adb shell "run-as $P mkdir -p shared_prefs; run-as $P cp /data/local/tmp/steps.xml shared_prefs/steps.xml"
+adb shell am start -W -n $P/.Main; sleep 8; shot 3_wrong_address; adb shell run-as $P cat shared_prefs/steps.xml > $O/open.xml
+adb shell dumpsys jobscheduler $P | grep -iE "PERIODIC|PERSISTED|JOB #" | head > $O/job.txt
+adb shell input keyevent HOME; sleep 2; adb shell "run-as $P cp /data/local/tmp/steps.xml shared_prefs/steps.xml"; adb shell am kill $P; sleep 2; adb shell cmd jobscheduler run -f $P 1; sleep 12; adb shell run-as $P cat shared_prefs/steps.xml > $O/background.xml
+adb shell cmd uimode night yes; adb shell cmd locale set-app-locales $P --locales es-ES; adb shell am start -W -n $P/.Main; sleep 5; shot 4_dark_spanish
+adb shell wm density 560; adb shell am start -W -n $P/.Main; shot 5_large
+adb logcat -d | grep -E "AndroidRuntime|$P" | tail -60 > $O/logcat.txt; true
