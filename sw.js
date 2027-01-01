@@ -1,5 +1,5 @@
 /* Opens offline; online it always takes the newest version. */
-const V='ua-2967cfd9',SHELL=['./','config.js','backend.js','vendor/supabase.js','manifest.webmanifest','icons/icon-192.png'];
+const V='ua-d49ce00e',SHELL=['./','config.js','backend.js','vendor/supabase.js','manifest.webmanifest','icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ua-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const keep=async(rq,rs)=>{if(rs&&(rs.ok||rs.type==='opaque'))(await caches.open(V)).put(rq,rs.clone());return rs};
