@@ -54,6 +54,7 @@ nav.tabs .ni{display:none;width:22px;height:22px;fill:none;stroke:currentColor;s
 <script>window.KB={w:innerWidth,h:innerHeight};window.kbSkip=function(){var w=innerWidth,same=Math.abs(w-KB.w)<2,ae=document.activeElement,ed=!!(ae&&ae.matches&&ae.matches('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]')),touch=false;try{touch=matchMedia('(pointer:coarse)').matches}catch(e){}if(same&&(touch||ed))return true;KB.w=w;KB.h=innerHeight;return false};addEventListener('resize',function(){kbSkip.last=kbSkip()});window.vH=function(){return kbSkip.last?KB.h:innerHeight};</script>
 </head>
 <body class="glass">
+<script>UA.load()</script>
 
 <style>
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}

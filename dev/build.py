@@ -8,6 +8,7 @@ def cut(start,end,new):
     global s;assert s.count(start)==1,(s.count(start),start);i=s.index(start);j=s.index(end,i);s=s[:i]+new+s[j:]
 # head
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s,count=1)
+r('<body class="glass">','<body class="glass">\n<script>UA.load()</script>')
 r('<title>Ultimate App</title>','<title>Ultimate App</title>\n<meta name="robots" content="noindex">\n<meta name="theme-color" content="#0e1b20">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icons/icon-192.png">\n<link rel="apple-touch-icon" href="icons/icon-192.png">\n<script src="config.js"></script>\n<script src="vendor/supabase.js"></script>\n<script src="backend.js"></script>')
 s,k=re.subn(r'<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>\n','<link href="vendor/fonts/fonts.css" rel="stylesheet">\n',s);assert k==1,k # the same fonts as inside Claude, kept here
 # personal data out of the code

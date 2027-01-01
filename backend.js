@@ -210,9 +210,15 @@ const unsent=()=>{try{return Object.keys(JSON.parse(get(LS+'outbox')||'{}')||{})
 let armed=0;
 const LC={black:'#000000',white:'#ffffff',pink:'#ff5f7a',orange:'#ff8a3d',yellow:'#ffb23f',green:'#3ddc97',teal:'#2ed3c6',blue:'#36a3ff',indigo:'#7c7cff',purple:'#a77bff',magenta:'#ff5fd2',gray:'#8a94a6'},LK='ua:logo';
 const MARK='<g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><path d="M152 404L256 150L360 404"/><path d="M152 116V212a104 104 0 0 0 208 0V116"/></g>';
-const lgOf=v=>{const[a,b]=String(v||'').split('-');return LC[a]&&LC[b]&&a!==b?[a,b]:['black','white']},tile=v=>{const[a,b]=lgOf(v);return`<svg viewBox="0 0 512 512" class="lgt" style="color:${LC[b]}" aria-hidden="true"><rect width="512" height="512" rx="116" fill="${LC[a]}"/>${MARK}</svg>`};
+const lgOf=v=>{const[a,b]=String(v||'').split('-');return LC[a]&&LC[b]&&a!==b?[a,b]:['black','white']},tile=v=>{const[a,b]=lgOf(v);return`<svg viewBox="0 0 512 512" class="lgt" style="color:${LC[b]}" aria-hidden="true"><rect width="512" height="512" rx="116" fill="${LC[a]}"/><g transform="translate(256 260) scale(.8) translate(-256 -260)">${MARK}</g></svg>`};
 let lgNow='';const logo=v=>{const k=lgOf(v).join('-');if(k===lgNow)return;lgNow=k;put(LK,k==='black-white'?null:k);const d=k==='black-white'?'':k,h=(q,x)=>{const e=document.querySelector(q);if(e)e.href=x};h('link[rel=manifest]',d?`icons/u/${d}.webmanifest`:'manifest.webmanifest');h('link[rel=icon]',d?`icons/u/${d}-192.png`:'icons/icon-192.png');h('link[rel=apple-touch-icon]',d?`icons/u/${d}-192.png`:'icons/icon-192.png')};
-const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
+/* load screen: the logo in its colors with the name below, until the planner or the sign-in page is there */
+const load=()=>{const[a,b]=lgOf(get(LK)),t0=Date.now(),d=document.createElement('div');d.id='uald';d.setAttribute('translate','no');
+ d.style.cssText=`position:fixed;inset:0;z-index:99998;background:${LC[a]};color:${LC[b]};zoom:calc(1/var(--z,1));transition:opacity .25s`;
+ d.innerHTML='<svg viewBox="110 74 292 372" aria-hidden="true" style="position:absolute;left:50%;top:50%;height:112px;translate:-50% -50%">'+MARK+'</svg><div style="position:absolute;left:0;right:0;top:calc(50% + 84px);text-align:center;font:600 22px/1.2 Sora,system-ui,sans-serif">Ultimate App</div>';document.body.prepend(d);
+ let out=0;const end=()=>{if(out)return;out=1;clearInterval(t);setTimeout(()=>{d.style.opacity=0;d.style.pointerEvents='none';setTimeout(()=>d.remove(),280)},Math.max(0,700-(Date.now()-t0)))},
+ t=setInterval(()=>{const m=document.getElementById('app');if(document.documentElement.classList.contains('ualock')||m&&!m.querySelector(':scope>.loading')||Date.now()-t0>1e4)end()},60)};
+const UA=window.UA={load,mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  gUI:()=>{if(gState===null&&!gWait)gTok().catch(()=>{});const b=(a,t)=>`<button type="button" class="btn g" onclick="UA.${a}()">${t}</button>`;
   return gState==='on'?`<div class="row" style="justify-content:space-between"><span class="mut" translate="no" style="overflow-wrap:anywhere">${gMail.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span>${b('gOff',T('Disconnect','Desconectar'))}</div>`:gState==='none'?'':b('gOn',gState==='again'?T('Reconnect Google','Volver a conectar Google'):T('Connect Google','Conectar Google'))},
  gIs:()=>gState,
