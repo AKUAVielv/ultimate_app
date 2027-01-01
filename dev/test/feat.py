@@ -56,5 +56,40 @@ async def main():
     extra.append({'id':CAL,'summary':'Timetable','accessRole':'reader'});await p.reload();await p.wait_for_timeout(3500);await tab(p,'week');await p.wait_for_timeout(1500);await tab(p,'me');await p.wait_for_timeout(1500);g=store['meta'].get('gcals');ok('found by itself and shown',any(x['id']==CAL and x.get('on') for x in g or []) and not any(x.get('pending') for x in store['meta'].get('icals',[])),[g,store['meta'].get('icals')])
     await tab(p,'week');await p.wait_for_timeout(1000);ok('events on the calendar','Mechanics' in await txt(p) or 'Exam' in await txt(p),(await txt(p))[:300]);await tab(p,'me');await p.wait_for_timeout(600);await p.click(f'[data-a=cptg][data-k="{CAL}"]');await p.wait_for_timeout(6000);cp=[e for e in G['ev'].values() if e['_c']=='primary' and e['id'].startswith('new')];ok('copied once, clean names',sorted(e['summary'] for e in cp)==['Exam','Mechanics','Mechanics'],[e['summary'] for e in cp])
     G['ev']['s2']['location']='New room';G['ev'].pop('s1');await p.evaluate("()=>{}");await p.click(f'[data-a=cptg][data-k="{CAL}"]');await p.wait_for_timeout(600);await p.click(f'[data-a=cptg][data-k="{CAL}"]');await p.wait_for_timeout(6000);cp=[e for e in G['ev'].values() if e['_c']=='primary' and e['id'].startswith('new')];ok('changes at the source followed',sorted((e['summary'],e.get('location')) for e in cp)==[('Exam','New room'),('Mechanics','5111.0022')],[(e['summary'],e.get('location')) for e in cp]);ok('no errors',not p.errs,p.errs);await c.close()
-    print('--- Watchlist');G['mode']='off';c,p=await dv(br);print('   ',await p.evaluate("(()=>{const s=[...document.querySelectorAll('#app section')].find(s=>(s.querySelector('h3')||{}).textContent==='Watchlist');return s?s.innerText.slice(0,400):'no card'})()"));await c.close();print('bad',bad)
+    print('--- Watchlist');G['mode']='off';SH={'v':{},'calls':[],'gone':0,'off':0};sess_pr={'on':False}
+    async def coin(r):
+        q=U.parse_qs(U.urlparse(r.request.url).query);SH['calls'].append(q);k=(q.get('ids') or q.get('symbols'))[0].split(',');await r.fulfill(headers=H,json={x:{'usd':100.0,'eur':90.0,'usd_24h_change':25.0,'eur_24h_change':-10.0} for x in k if x!='zzz'})
+    async def metal(r):await r.fulfill(headers=H,json={'name':'Gold','price':3577.6 if 'XAU' in r.request.url else 45.5,'symbol':'XAU'})
+    async def sheet(r):
+        q=r.request;u=U.unquote(q.url)
+        if q.method=='OPTIONS':return await r.fulfill(status=200,headers=H)
+        SH['calls'].append((q.method,u));b2=q.post_data_json if q.post_data else None
+        if SH['off']:return await r.fulfill(status=403,headers=H,json={'error':{'code':403,'status':'PERMISSION_DENIED','details':[{'reason':'SERVICE_DISABLED'}]}})
+        if q.method=='POST' and '/spreadsheets?' in u:SH['v']={};SH['gone']=0;return await r.fulfill(headers=H,json={'spreadsheetId':'SHEET_MADE_BY_THE_APP'})
+        if SH['gone']:return await r.fulfill(status=404,headers=H,json={'error':{'code':404}})
+        if q.method=='PUT':SH['v']['A' if '!A1' in u else 'C']=b2['values'];return await r.fulfill(headers=H,json={})
+        if q.method=='POST':return await r.fulfill(headers=H,json={})
+        A=SH['v'].get('A',[])[1:];await r.fulfill(headers=H,json={'values':[[a[0],a[1]]+([200.5,-1.5,-0.74] if a[1] and not a[1].startswith('CURRENCY') else [49000.25,'',''] if a[1]=='CURRENCY:BTCUSD' else ['','','']) for a in A]})
+    async def gf(r):
+        if r.request.method=='OPTIONS':return await r.fulfill(status=200,headers=H)
+        a=r.request.post_data_json;on={'connected':True,'email':'me@example.com','token':'AT','expires':3600,'prices':sess_pr['on']}
+        if a['action']=='start':SH['start']=a;return await r.fulfill(headers=H,json={'url':'http://localhost:8782/index.html?state=g.S1&code=C1&scope=x'})
+        if a['action']=='finish':sess_pr['on']=SH.get('grant',True);G['mode']='on';on['prices']=sess_pr['on']
+        await r.fulfill(headers=H,json=on if G['mode']=='on' else {'connected':False})
+    WL=[('BTCUSD',''),('HYPEUSD',''),('PEPEUSD',''),('GOLD','Gold'),('SILVER','Silver'),('NASDAQ 100',''),('NVDA',''),('XBSPUSDC','Bending Spoons (tokenized, USDC)')]
+    async def wp(cf='phC'):
+        WHO.update(id=UID,adm=True);D['meta'].update(featOff=[],wsheet='OLD_ONE_FROM_ELSEWHERE',watch=[{'id':'w%d'%i,'q':q,'n':n} for i,(q,n) in enumerate(WL)]);c,p=await dv(br,cf)
+        for a,f in(('https://api.coingecko.com/**',coin),('https://api.gold-api.com/**',metal),('https://sheets.googleapis.com/**',sheet),('https://*.supabase.co/functions/v1/google',gf)):await c.route(a,f)
+        return c,p
+    row=lambda p:p.evaluate("[...document.querySelectorAll('#app .wcard .wr')].map(r=>r.querySelector('.wt b').textContent+' '+r.querySelector('.wp').innerText.replace(/\\s+/g,' ').trim())")
+    c,p=await wp();await p.evaluate("localStorage.removeItem('planner:wq')");await p.reload();await p.wait_for_timeout(2500);await tab(p,'home');await p.wait_for_timeout(2500);R=await row(p);ok('without Google: crypto and metals',R==['BTCUSD 100.00 +20.00 +25.00%','HYPEUSD 100.00 +20.00 +25.00%','PEPEUSD 100.00 +20.00 +25.00%','GOLD 3,577.60','SILVER 45.50','NASDAQ 100 –','NVDA –','XBSPUSDC –'],R);ok('the old sheet is never touched','OLD_ONE' not in json.dumps(SH['calls']))
+    await tab(p,'me');await p.wait_for_timeout(900);wc="[...document.querySelectorAll('#app section')].find(s=>(s.querySelector('h3')||{}).textContent==='Watchlist')";r=await p.evaluate(CHECK);ok('layout',not r,r[:2]);await p.evaluate(wc+".scrollIntoView()");await p.screenshot(path='/tmp/w_off.png')
+    async with p.expect_navigation():await p.evaluate("UA.gPrices()")
+    await p.wait_for_timeout(6500);ok('asks only when turned on',SH['start']=={'action':'start','prices':True},SH.get('start'));ok('own sheet',store['meta'].get('wsOwn')==store['meta'].get('wsheet')=='SHEET_MADE_BY_THE_APP' and SH['v']['A'][1]==['w0','CURRENCY:BTCUSD'] and 'GOOGLEFINANCE' in SH['v']['C'][1][0],[store['meta'].get('wsOwn'),SH['v']])
+    await tab(p,'home');await p.wait_for_timeout(1500);R=await row(p);ok('all prices',R==['BTCUSD 49,000.25 +9,800.05 +25.00%','HYPEUSD 100.00 +20.00 +25.00%','PEPEUSD 100.00 +20.00 +25.00%','GOLD 3,577.60','SILVER 45.50','NASDAQ 100 200.50 -1.50 -0.74%','NVDA 200.50 -1.50 -0.74%','XBSPUSDC 200.50 -1.50 -0.74%'],R);await p.screenshot(path='/tmp/w_home.png');await tab(p,'me');await p.wait_for_timeout(900);await p.evaluate(wc+".scrollIntoView()");await p.screenshot(path='/tmp/w_on.png');r=await p.evaluate(CHECK);ok('layout',not r,r[:2])
+    SH['gone']=1;await p.evaluate("localStorage.removeItem('planner:wq')");await p.reload();await p.wait_for_timeout(2500);await tab(p,'home');await p.wait_for_timeout(2500);ok('sheet deleted: offers it again','wsOwn' not in store['meta'],store['meta'].get('wsOwn'));await p.evaluate("UA.gPrices()");await p.wait_for_timeout(4500);ok('made again without asking Google',store['meta'].get('wsOwn')=='SHEET_MADE_BY_THE_APP');ok('no errors',not p.errs,p.errs);await c.close()
+    SH['off']=1;G['mode']='on';c,p=await wp();await p.evaluate("UA.gPrices()");await p.wait_for_timeout(1500);ok('Sheets not turned on in the project',"isn’t turned on" in await p.inner_text('#toast'),await p.inner_text('#toast'));await c.close()
+    SH.update(off=0,grant=False);sess_pr['on']=False;c,p=await wp()
+    async with p.expect_navigation():await p.evaluate("UA.gPrices()")
+    await p.wait_for_timeout(4200);ok('box left unticked','Google Drive box' in await p.inner_text('#toast') and 'wsOwn' not in store['meta'],await p.inner_text('#toast'));await c.close();print('bad',bad)
 asyncio.run(main())

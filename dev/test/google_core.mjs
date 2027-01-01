@@ -17,4 +17,5 @@ ok('state only once',(await call('finish',{code:'c',state:st}))[1].error==='expi
 ok('token',(await call('token'))[1].token==='AT2');refreshMode='bad';ok('must reconnect',(await call('token'))[1].again===true);refreshMode='down';ok('google down',(await call('token'))[0]===502&&!!rows.ua);
 scope='openid';u=new URL((await call('start'))[1].url);ok('box left unticked',(await call('finish',{code:'c',state:u.searchParams.get('state')}))[1].error==='scope');
 ok('disconnect',(await call('disconnect'))[1].connected===false&&!rows.ua&&sent.at(-1)[0].endsWith('/revoke')||!rows.ua);
+scope='openid https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.file';u=new URL((await call('start'))[1].url);ok('no Drive unless asked',!u.searchParams.get('scope').includes('drive'));u=new URL((await call('start',{prices:true}))[1].url);ok('Drive for prices',u.searchParams.get('scope').endsWith('/auth/drive.file'));ok('prices known',(await call('finish',{code:'c',state:u.searchParams.get('state')}))[1].prices===true);
 d.id='';ok('not configured',(await call('start'))[1].error==='not_configured');console.log('bad',bad);

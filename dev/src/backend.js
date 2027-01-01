@@ -95,19 +95,20 @@ const user={id:async()=>uid(),admin:()=>get(ADM)==='1'};
 window.claude={use:async n=>{if(n!=='db'&&n!=='user'&&n!=='mcp')return null;await isReady;return n==='db'?db:n==='user'?user:mcp}};
 
 /* ---------- Google Calendar ---------- */
-let gt=null,gx=0,gState=null,gMail='',gAt=0,gWait=null; /* gState: null unknown, 'on', 'off', 'again', 'none' */
+let gPr=false,gt=null,gx=0,gState=null,gMail='',gAt=0,gWait=null; /* gState: null unknown, 'on', 'off', 'again', 'none' */
 const gFn=async(action,b)=>{const r=await sb.functions.invoke('google',{body:{action,...b}});if(r.error)throw{code:'error'};return r.data||{}};
-const gSet=j=>{const o=gState;if(j.connected){gt=j.token;gx=Date.now()+(j.expires-120)*1e3;gMail=j.email||'';gState='on'}else{gt=null;gMail=j.email||'';gState=j.error==='not_configured'?'none':j.again?'again':'off'}gAt=Date.now();if(o!==gState&&window.uaDraw)uaDraw()};
+const gSet=j=>{const o=gState;if(j.connected){gt=j.token;gx=Date.now()+(j.expires-120)*1e3;gMail=j.email||'';gPr=!!j.prices;gState='on'}else{gPr=false;gt=null;gMail=j.email||'';gState=j.error==='not_configured'?'none':j.again?'again':'off'}gAt=Date.now();if(o!==gState&&window.uaDraw)uaDraw()};
 const gTok=()=>{if(gt&&Date.now()<gx)return Promise.resolve(gt);
  if(gState&&gState!=='on'&&Date.now()-gAt<3e5)return Promise.reject({code:gState==='again'?'approval_required':'unavailable'});
  return gWait=gWait||gFn('token').then(j=>{if(j.error&&j.error!=='not_configured')throw{code:'error'};gSet(j);if(!gt)throw{code:gState==='again'?'approval_required':'unavailable'};return gt}).finally(()=>{gWait=null})};
 const nap=t=>new Promise(r=>setTimeout(r,t));
-const gApi=async(method,path,q,body,n=0)=>{const t=await gTok(),u=new URL('https://www.googleapis.com/calendar/v3/'+path);for(const k in q||{})for(const v of[].concat(q[k]))if(v!=null&&v!=='')u.searchParams.append(k,v);
+const gApi=async(method,path,q,body,n=0)=>{const t=await gTok(),u=new URL(/^https:/.test(path)?path:'https://www.googleapis.com/calendar/v3/'+path);for(const k in q||{})for(const v of[].concat(q[k]))if(v!=null&&v!=='')u.searchParams.append(k,v);
  let r;try{r=await fetch(u,{method,headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:'error'}}
  if(r.ok)return r.status===204?{}:r.json();
  const j=await r.json().catch(()=>({})),why=(((j.error||{}).errors||[])[0]||{}).reason||'';
  if(r.status===401&&!n){gt=null;return gApi(method,path,q,body,n+1)}
  if((r.status===429||r.status>=500||/rateLimit/i.test(why))&&n<3){await nap(600*2**n+Math.random()*300);return gApi(method,path,q,body,n+1)}
+ if(r.status===403&&/SERVICE_DISABLED|has not been used in project/.test(JSON.stringify(j.error||'')))throw{code:'api_off',status:403};
  throw{code:r.status===403&&/insufficient/i.test(why+JSON.stringify(j.error||''))?'approval_required':'error',status:r.status}};
 const TZ=()=>Intl.DateTimeFormat().resolvedOptions().timeZone,iso=x=>new Date(x).toISOString(),cal=i=>'calendars/'+encodeURIComponent(i.calendarId||'primary')+'/events';
 const gBody=i=>{const b={};for(const f of['summary','description','location'])if(i[f]!==undefined)b[f]=i[f];
@@ -124,10 +125,18 @@ const TOOLS={
  list_calendars:async()=>{const j=await gApi('GET','users/me/calendarList',{maxResults:250});return{calendars:(j.items||[]).map(c=>({...c,summary:c.summaryOverride||c.summary}))}},
  create_event:i=>gSend('POST',cal(i),i),update_event:i=>gSend('PATCH',cal(i)+'/'+encodeURIComponent(i.eventId),i),
  delete_event:async i=>{try{await gApi('DELETE',cal(i)+'/'+encodeURIComponent(i.eventId),{sendUpdates:i.notificationLevel==='NONE'?'none':'all'})}catch(e){if(e.status!==404&&e.status!==410)throw e}return{}}};
-const mcp={callTool:async(server,tool,input)=>{if(server!=='Google Calendar'||!TOOLS[tool])throw{code:'unavailable'};return{payload:await TOOLS[tool](input||{})}}};
+/* The price sheet: the app creates it and can only open that one */
+const shT=(id,x='')=>'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id)+x,shV=(i,x='')=>shT(i.spreadsheetId,'/values/'+encodeURIComponent(i.range)+x);
+const SHEETS={
+ create_spreadsheet:i=>gApi('POST','https://sheets.googleapis.com/v4/spreadsheets',{fields:'spreadsheetId'},{properties:{title:i.title,locale:'en_US',autoRecalc:'MINUTE'},sheets:[{properties:{title:i.tab}}]}),
+ get_values:i=>gApi('GET',shV(i),{valueRenderOption:'UNFORMATTED_VALUE'}),
+ update_values:i=>gApi('PUT',shV(i),{valueInputOption:'RAW'},{values:i.values}),
+ update_formulas:i=>gApi('PUT',shV(i),{valueInputOption:'USER_ENTERED'},{values:i.formulas}),
+ batch_clear_values:i=>gApi('POST',shT(i.spreadsheetId,'/values:batchClear'),{},{ranges:i.ranges})};
+const mcp={callTool:async(server,tool,input)=>{if(server==='Google Sheets'&&SHEETS[tool]){try{return{payload:await SHEETS[tool](input||{})}}catch(e){throw e.status===404?{code:'gone'}:e}}if(server!=='Google Calendar'||!TOOLS[tool])throw{code:'unavailable'};return{payload:await TOOLS[tool](input||{})}}};
 const gBack=async()=>{const b=back;back=null;if(!b)return;const no=t=>setTimeout(()=>say(t),1200);
  if(b.error||!b.code)return no(b.error==='access_denied'?T('Google wasn’t connected.','No se conectó Google.'):T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'));
- try{const j=await gFn('finish',{code:b.code,state:b.state});if(j.connected){gSet(j);if(window.uaGoogle)uaGoogle(1);no(T('Google Calendar connected','Google Calendar conectado'))}
+ try{const j=await gFn('finish',{code:b.code,state:b.state});if(j.connected){gSet(j);if(window.uaGoogle)uaGoogle(1);const w=get('ua:pr');put('ua:pr');if(w&&j.prices&&window.uaPrices)return uaPrices();if(w)return no(T('Tick the Google Drive box on Google’s page to get prices, then try again.','Marca la casilla de Google Drive en la página de Google para tener precios, e inténtalo otra vez.'));no(T('Google Calendar connected','Google Calendar conectado'))}
   else no(j.error==='scope'?T('Tick the calendar boxes on Google’s page so it can sync, then try again.','Marca las casillas del calendario en la página de Google para que sincronice, e inténtalo otra vez.'):T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}
  catch(e){no(T('Google didn’t finish the connection. Try again.','Google no terminó la conexión. Inténtalo otra vez.'))}};
 
@@ -146,6 +155,15 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const pStop=async()=>{const reg=await pReg(),s=await reg.pushManager.getSubscription();if(s){await sb.from('push_subs').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}put(PK)};
 if(pCan())navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&typeof e.data.go==='string'&&window.uaGo)uaGo(e.data.go)});
 
+/* ---------- prices Google Finance doesn't have: crypto (CoinGecko) and metals (gold-api.com) ---------- */
+const COIN={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',HYPE:'hyperliquid',XRP:'ripple',BNB:'binancecoin',DOGE:'dogecoin',ADA:'cardano',AVAX:'avalanche-2',LINK:'chainlink',DOT:'polkadot',LTC:'litecoin',TRX:'tron',TON:'the-open-network',SUI:'sui',NEAR:'near',ATOM:'cosmos',UNI:'uniswap',XLM:'stellar',BCH:'bitcoin-cash',USDT:'tether',USDC:'usd-coin'};
+const quotes=async(L,signal)=>{const out={},J=async u=>{const r=await fetch(u,{signal});if(!r.ok)throw 0;return r.json()},C=[],jobs=[];
+ for(const x of L){const mt=x.k==='gold'?'XAU':x.k==='silver'?'XAG':'';if(mt){jobs.push(J('https://api.gold-api.com/price/'+mt).then(j=>{if(+j.price>0)out[x.id]={p:+j.price,c:null,pc:null,cur:'USD',src:'gold-api.com'}}));continue}
+  const m=x.k==='crypto'&&x.q.match(/^([A-Z0-9]{2,10}?)(USDT|USDC|USD|EUR)?$/);if(m)C.push({x,s:m[1],cur:m[2]==='EUR'?'eur':'usd'})}
+ const ask=(by,A,key)=>A.length&&jobs.push(J('https://api.coingecko.com/api/v3/simple/price?'+new URLSearchParams({[by]:[...new Set(A.map(key))].join(','),vs_currencies:'usd,eur',include_24hr_change:'true'})).then(j=>A.forEach(a=>{const r=j[key(a)]||{},p=+r[a.cur],q=r[a.cur+'_24h_change'];if(p>0){const pc=typeof q==='number'?q:null;out[a.x.id]={p,pc,c:pc==null?null:p-p/(1+pc/100),cur:a.cur.toUpperCase(),src:'CoinGecko'}}})));
+ ask('ids',C.filter(a=>COIN[a.s]),a=>COIN[a.s]);ask('symbols',C.filter(a=>!COIN[a.s]),a=>a.s.toLowerCase());
+ await Promise.allSettled(jobs);return out};
+
 /* ---------- weather (Open-Meteo, free, no account) ---------- */
 const wc=c=>c===0||c===1?'clear':c===2?'partly':c===3?'cloudy':c===45||c===48?'fog':c>=51&&c<=57?'drizzle':c>=61&&c<=67||c>=80&&c<=82?'rain':c>=71&&c<=77||c===85||c===86?'snow':c>=95?'storm':'cloudy';
 const weather=async(loc,signal)=>{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+loc.lat).toFixed(3)}&longitude=${(+loc.lon).toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`,{signal});if(!r.ok)throw{code:r.status===429?'rate_limited':'error'};const j=await r.json();return{temp:j.current.temperature_2m,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],code:wc(j.current.weather_code),src:'Open-Meteo',obs:String(j.current.time||'').slice(11,16)}};
@@ -163,6 +181,9 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
   return gState==='on'?`<div class="row" style="justify-content:space-between"><span class="mut" translate="no" style="overflow-wrap:anywhere">${gMail.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span>${b('gOff',T('Disconnect','Desconectar'))}</div>`:gState==='none'?'':b('gOn',gState==='again'?T('Reconnect Google','Volver a conectar Google'):T('Connect Google','Conectar Google'))},
  gIs:()=>gState,
  gOn:async()=>{try{const j=await gFn('start');if(j.url)return location.assign(j.url);say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ gPr:()=>gPr,
+ gPrices:async()=>{if(!gPr)try{await gTok()}catch(e){}if(gPr)return uaPrices();try{const j=await gFn('start',{prices:true});if(j.url){put('ua:pr','1');return location.assign(j.url)}say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ quotes,
  gOff:async()=>{try{await gFn('disconnect');gSet({connected:false});if(window.uaGoogle)uaGoogle(0)}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  go,pIs:()=>pState,
  pOn:async()=>{let p='';try{p=await Notification.requestPermission()}catch(e){}if(p!=='granted')return pCheck();

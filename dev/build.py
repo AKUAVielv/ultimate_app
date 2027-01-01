@@ -9,7 +9,7 @@ def cut(start,end,new):
 # head
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s,count=1)
 r('<title>Ultimate App</title>','<title>Ultimate App</title>\n<meta name="robots" content="noindex">\n<meta name="theme-color" content="#0e1b20">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icons/icon-192.png">\n<link rel="apple-touch-icon" href="icons/icon-192.png">\n<script src="config.js"></script>\n<script src="vendor/supabase.js"></script>\n<script src="backend.js"></script>')
-s,k=re.subn(r'<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>\n','',s);assert k==1,k # same system font as inside Claude
+s,k=re.subn(r'<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>\n','<link href="vendor/fonts/fonts.css" rel="stylesheet">\n',s);assert k==1,k # the same fonts as inside Claude, kept here
 # personal data out of the code
 i=s.index("if(m&&!S.meta.impMaps1&&S.meta.wsheet===");j=s.index('MAPS1.forEach',i);k=s.index('mig=true}',j)+9
 print('removed migration:',len(s[i:k]));s=s[:i]+s[k:]
@@ -62,6 +62,21 @@ r('"logo":{"background":"black","letters":"white"}}','"logo":{"background":"blac
 r("how my habit dials look; the background","which notifications I want and at what time (a morning summary, habits left for a green day, a streak about to end, payments the day before, birthdays, tasks at their time) and whether to hide details on the lock screen; how my habit dials look; the background")
 r("los colores de fondo y de letras de mi logo","qué notificaciones quiero y a qué hora (resumen de la mañana, hábitos que faltan para un día verde, racha a punto de acabar, pagos el día antes, cumpleaños, tareas a su hora) y si ocultar los detalles en la pantalla de bloqueo; los colores de fondo y de letras de mi logo")
 r("if(s.logo&&UA.LC","{const q=s.notifications;if(q&&typeof q==='object'){const n={...(M.ntf||{})};for(const[f,k]of[['morning','m'],['habitsLeft','h'],['streakAtRisk','s'],['payments','b'],['birthdays','d']]){const v=q[f];if(v===null||v===false)n[k]={...(n[k]||{}),on:false};else if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v||''))n[k]={on:true,t:v}}if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.hideDetails==='boolean')n.hide=q.hideDetails;M.ntf=n}}if(s.logo&&UA.LC")
+# watchlist: a price sheet the app creates itself, plus CoinGecko and gold-api.com
+r("const wsSetup=async()=>{","""const wsOn=()=>S.meta.wsOwn&&S.meta.wsOwn===S.meta.wsheet?S.meta.wsheet:'';
+window.uaPrices=async()=>{const ES=LANG==='es';if(wsOn())return wqGet(true);try{const p=await wsCall('create_spreadsheet',{title:ES?'Ultimate App · Precios':'Ultimate App · Prices',tab:WS_TAB});if(!p.spreadsheetId)throw{};S.meta.wsheet=S.meta.wsOwn=p.spreadsheetId;S._wsErr='';S._wsOff=0;saveMeta();await wsSync();await new Promise(r=>setTimeout(r,2500));render();toast(ES?'Precios activados':'Prices turned on');wqGet(true)}catch(e){toast(e&&e.code==='api_off'?(ES?'Falta activar Google Sheets en Google Cloud':'Google Sheets isn’t turned on in Google Cloud yet'):(ES?'No se pudieron activar los precios. Inténtalo otra vez.':'Couldn’t turn on prices. Try again.'))}};
+const wsSetup=async()=>{""")
+r("const id=S.meta.wsheet;","const id=wsOn();",1);r("const id=S.meta.wsheet,L=wList();","const id=wsOn(),L=wList();",2)
+r("const wsSoon=()=>{if(!S.meta.wsheet)return;","const wsSoon=()=>{if(!wsOn())return;")
+r("(S.meta.wsheet?wsSync().catch","(wsOn()?wsSync().catch")
+r("sheet=!!S.meta.wsheet,webDue=force||!c.wat||c.fv!==2||now-c.wat>2*36e5;","sheet=!!wsOn(),webDue=force||!c.wat||c.fv!==2||now-c.wat>2*6e4;")
+r("err=(e&&e.code)||'sheet';","err=(e&&e.code)||'sheet';if(err==='gone'){delete S.meta.wsOwn;saveMeta()}")
+i=s.index("  if(need.length&&webDue&&Date.now()>=wqOff){");j=s.index("\n  const keep={};",i)
+s=s[:i]+"  if(webDue){const wit=need.length?await UA.quotes(need.map(x=>({id:x.id,q:String(x.q||'').toUpperCase().trim(),k:wType(x)})),ac.signal).catch(()=>({})):{};nc.wat=Date.now();for(const k in wit){ok=true;nc.web[k]=Object.assign({at:Date.now()},wit[k])}}"+s[j:]
+i=s.index('<div class="wsl">${S.meta.wsheet?');j=s.index('</div><form class="addf" data-enter="wadd">',i)
+s=s[:i]+"""<div class="wsl">${wsOn()?`<span class="mut" style="flex:1 1 220px">${ES?'Acciones, fondos e índices desde Google Finance, con una hoja que la app guarda en tu Drive':'Stocks, funds and indices from Google Finance, through a sheet the app keeps in your Drive'}${S._wsErr?` · <b class="wdn">${ES?'no se pudo leer':'couldn’t read it'}</b>`:''}</span><a class="btn g" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(wsOn())}" target="_blank" rel="noopener">${ES?'Abrir':'Open'}</a><button type="button" class="btn g" data-a="wsunlink">${ES?'Parar':'Stop'}</button>`:`<span class="mut" style="flex:1 1 220px">${ES?'Las criptomonedas, el oro y la plata ya tienen precio. Las acciones, fondos e índices necesitan Google.':'Crypto, gold and silver already have prices. Stocks, funds and indices need Google.'}</span><button type="button" class="btn" onclick="UA.gPrices()">${ES?'Activar con Google':'Turn on with Google'}</button>`}</div><small class="mut">${ES?'Cripto':'Crypto'}: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" translate="no">Data provided by CoinGecko</a> · ${ES?'Metales':'Metals'}: <a href="https://gold-api.com" target="_blank" rel="noopener" translate="no">gold-api.com</a></small>"""+s[j+6:]
+r("wsunlink:()=>{delete S.meta.wsheet;","wsunlink:()=>{delete S.meta.wsheet;delete S.meta.wsOwn;")
+r("'Añade un símbolo o nombre, p. ej. ETH o Tesla':'Add a symbol or name, e.g. ETH or Tesla'","'Añade un símbolo, p. ej. ETHUSD o TSLA':'Add a symbol, e.g. ETHUSD or TSLA'")
 # Google isn't connected in this version yet: no messages about it
 m=re.search(r"const toast=\((\w+)[^)]*\)=>\{",s);assert m;s=s[:m.end()]+"if(G.state==='unavailable'&&/Google/.test(%s))return;"%m[1]+s[m.end():]
 for w in['Claude','u_eOG','hist.json','exp.json','1rkhG7','Villalegre']:

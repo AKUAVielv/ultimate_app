@@ -1,6 +1,8 @@
 // Google connection. The refresh token never leaves the server: the app only gets access tokens that last an hour.
 export const APP = "https://akuavielv.github.io/ultimate_app/";
 export const SCOPES = "openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+// Only when the person turns on prices: access to the files this app creates itself, nothing else in their Drive.
+export const PRICES = "https://www.googleapis.com/auth/drive.file";
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -41,7 +43,7 @@ export const handle = async (req: Request, d: Deps): Promise<Response> => {
     const state = "g." + url64(rnd(32)), verifier = url64(rnd(48));
     await d.putState({ state, user_id: user, verifier });
     const challenge = url64(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(verifier))));
-    return out({ url: "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: d.id, redirect_uri: APP, response_type: "code", scope: SCOPES, access_type: "offline", prompt: "consent", include_granted_scopes: "true", state, code_challenge: challenge, code_challenge_method: "S256" }) });
+    return out({ url: "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: d.id, redirect_uri: APP, response_type: "code", scope: SCOPES + (b.prices ? " " + PRICES : ""), access_type: "offline", prompt: "consent", include_granted_scopes: "true", state, code_challenge: challenge, code_challenge_method: "S256" }) });
   }
   if (b.action === "finish") {
     const s = typeof b.state === "string" && typeof b.code === "string" ? await d.takeState(b.state, user) : null;
@@ -52,7 +54,7 @@ export const handle = async (req: Request, d: Deps): Promise<Response> => {
     let email = "";
     try { email = JSON.parse(dec.decode(unb64(String(j.id_token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")))).email || ""; } catch { /* only for showing */ }
     await d.putRow({ user_id: user, refresh: await seal(j.refresh_token, d.secret, user), email });
-    return out({ connected: true, email, token: j.access_token, expires: Number(j.expires_in) || 3600 });
+    return out({ connected: true, email, prices: String(j.scope || "").includes(PRICES), token: j.access_token, expires: Number(j.expires_in) || 3600 });
   }
   if (b.action === "token") {
     const row = await d.getRow(user);
@@ -60,7 +62,7 @@ export const handle = async (req: Request, d: Deps): Promise<Response> => {
     let t = "";
     try { t = await open(row.refresh, d.secret, user); } catch { return out({ connected: false, again: true, email: row.email }); }
     const r = await token({ grant_type: "refresh_token", refresh_token: t }), j = await r.json().catch(() => ({}));
-    if (r.ok && j.access_token) return out({ connected: true, email: row.email, token: j.access_token, expires: Number(j.expires_in) || 3600 });
+    if (r.ok && j.access_token) return out({ connected: true, email: row.email, prices: String(j.scope || "").includes(PRICES), token: j.access_token, expires: Number(j.expires_in) || 3600 });
     if (j.error === "invalid_grant") return out({ connected: false, again: true, email: row.email });
     return out({ error: "google" }, 502);
   }
