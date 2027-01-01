@@ -14,6 +14,9 @@
     <activity-alias android:name=".Why" android:exported="true" android:targetActivity=".Main" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
       <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter>
     </activity-alias>
+    <activity android:name=".Refresh" android:exported="true" android:theme="@style/Clear" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" android:launchMode="singleInstance">
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="ultimatesteps" android:host="refresh"/></intent-filter>
+    </activity>
     <service android:name=".Sync" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
   </application>
 </manifest>
