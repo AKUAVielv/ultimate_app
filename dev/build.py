@@ -76,7 +76,9 @@ r('"showAs" is dial, bar or number.','"showAs" is dial, bar or number. "reminder
 r('bar (barra) o number (número).','bar (barra) o number (número). "reminder" es una hora como "20:00", para avisarme si aún no está hecho, o null.')
 r('"birthdays":null,"tasks":false,"hideDetails":false}','"birthdays":null,"tasks":false,"habitReminders":true,"hideDetails":false}',2)
 r("if(typeof q.tasks==='boolean')n.t={on:q.tasks};","if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.habitReminders==='boolean')n.r={on:q.habitReminders};")
-r("</button>`),colOf(x))};\nconst trkAll","</button>`,'',stepSide()),colOf(x))};\nconst trkAll")
+r("</div>`),colOf(x))};\nconst trkAll","</div>`,'',stepSide()),colOf(x))};\nconst trkAll")
+r("<small>${p>=1?'Goal done':''}</small></div><div class=\"row\" style=\"gap:24px","<span class=\"row\" style=\"gap:12px\"><small>${p>=1?'Goal done':''}</small>${k===todayK()?stepSide():''}</span></div><div class=\"row\" style=\"gap:24px")
+r("<h3>${esc(st.name)}</h3></div><div class=\"wheelcard\">","<h3>${esc(st.name)}</h3>${k===todayK()?stepSide():''}</div><div class=\"wheelcard\">")
 # watchlist: a price sheet the app creates itself, plus CoinGecko and gold-api.com
 r("const wsSetup=async()=>{","""const wsOn=()=>S.meta.wsOwn&&S.meta.wsOwn===S.meta.wsheet?S.meta.wsheet:'';
 window.uaPrices=async()=>{const ES=LANG==='es';if(wsOn())return wqGet(true);try{const p=await wsCall('create_spreadsheet',{title:ES?'Ultimate App · Precios':'Ultimate App · Prices',tab:WS_TAB});if(!p.spreadsheetId)throw{};S.meta.wsheet=S.meta.wsOwn=p.spreadsheetId;S._wsErr='';S._wsOff=0;saveMeta();await wsSync();await new Promise(r=>setTimeout(r,2500));render();toast(ES?'Precios activados':'Prices turned on');wqGet(true)}catch(e){toast(e&&e.code==='api_off'?(ES?'Falta activar Google Sheets en Google Cloud':'Google Sheets isn’t turned on in Google Cloud yet'):(ES?'No se pudieron activar los precios. Inténtalo otra vez.':'Couldn’t turn on prices. Try again.'))}};
