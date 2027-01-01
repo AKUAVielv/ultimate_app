@@ -1,5 +1,5 @@
 // Called every minute by the database's own clock (action "tick"), and by the app to get the public key or a test message.
-import { begin, due, isDue, local, notice, setOf, taskNote, tasksAt, testNote } from "./notice.js";
+import { begin, due, isDue, local, notice, remNote, remsAt, setOf, taskNote, tasksAt, testNote } from "./notice.js";
 import { send, type Keys, type Sub } from "./push.ts";
 export type Row = Sub & { user_id: string; tz: string; seen_at: string };
 type Doc = Record<string, any>;
@@ -10,7 +10,7 @@ export type Deps = {
   keys: () => Promise<Keys>;
   subs: (user?: string) => Promise<Row[]>;
   gone: (endpoint: string) => Promise<void>;
-  prefs: (users: string[]) => Promise<Record<string, { ntf?: Doc; lang?: string; logo?: string }>>;
+  prefs: (users: string[]) => Promise<Record<string, { ntf?: Doc; lang?: string; logo?: string; rem?: Doc }>>;
   day: (user: string, k: string) => Promise<Doc | null>;
   docs: (user: string) => Promise<Doc>;
   claim: (user: string, kind: string, day: string) => Promise<boolean>;
@@ -35,6 +35,10 @@ export const tick = async (d: Deps) => {
         // nothing waits between begin and the last notice: the rules keep one person's data at a time
         begin(docs, at); const N = kinds.map((k) => [k, notice(k, { ...o, ...g })] as const);
         for (const [k, m] of N) if (m) { await give(d, L, { ...m, k }, p.logo); sent++; }
+      }
+      if (setOf(n, "r").on) {
+        const ids: string[] = []; for (const [id, t] of remsAt(p.rem, at.t)) if (await d.claim(u, "r:" + String(id).slice(0, 60) + "@" + t, at.k)) ids.push(id);
+        if (ids.length) { const docs = await d.docs(u); begin(docs, at); const m = remNote(ids, o); if (m) { await give(d, L, { ...m, k: "r" + ids[0] }, p.logo); sent++; } }
       }
       if (setOf(n, "t").on) for (const x of tasksAt(await d.day(u, at.k), at.t)) if (isDue(x.time, at.t) && await d.claim(u, "t:" + String(x.id).slice(0, 60) + "@" + x.time, at.k)) { await give(d, L, { ...taskNote(x, o), k: "t" + x.id }, p.logo); sent++; }
     } catch (e) { console.error("notify", (e as Error)?.message || "error"); }

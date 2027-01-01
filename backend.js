@@ -186,6 +186,12 @@ const quotes=async(L,signal)=>{const out={},J=async u=>{const r=await fetch(u,{s
  ask('ids',C.filter(a=>COIN[a.s]),a=>COIN[a.s]);ask('symbols',C.filter(a=>!COIN[a.s]),a=>a.s.toLowerCase());
  await Promise.allSettled(jobs);return out};
 
+/* ---------- automatic steps ---------- */
+const ST='ua:st';let stRow,stAt=0; /* undefined: not known yet, null: not set up */
+const stCheck=async()=>{stAt=Date.now();try{const r=await sb.from('step_links').select('created_at,seen_at').eq('user_id',uid()).maybeSingle();if(r.error)throw r.error;const o=JSON.stringify(stRow||null);stRow=r.data||null;if(stRow&&stRow.seen_at)put(ST);if(JSON.stringify(stRow)!==o&&window.uaDraw)uaDraw()}catch(e){}};
+setTimeout(()=>{if(stRow===undefined&&sb&&get(UID)&&!leaving)stCheck()},2500);
+setInterval(()=>{if(stRow&&!stRow.seen_at&&document.visibilityState==='visible'&&sb&&get(UID)&&!leaving)stCheck()},10000);
+
 /* ---------- Claude ---------- */
 const CL='ua:cl',MCP=(C.url||'').replace(/\/+$/,'')+'/functions/v1/mcp';let cIds=null; /* null: not known yet */
 const cCheck=async()=>{try{const r=await sb.auth.oauth.listGrants();if(r.error)throw r.error;const o=cIds;cIds=(r.data||[]).map(g=>g.client&&(g.client.id||g.client.client_id)).filter(Boolean);put(CL,cIds.length?'1':null);if((!o||o.length!==cIds.length)&&window.uaDraw)uaDraw()}catch(e){}};
@@ -215,6 +221,11 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  cOn:()=>!!get(CL),cUrl:MCP,cAsk:t=>cGo(t),cLook:cCheck,
  cCopy:async()=>{try{await navigator.clipboard.writeText(MCP);say(T('Address copied','Dirección copiada'))}catch(e){say(T('Hold the address to copy it','Mantén pulsada la dirección para copiarla'))}},
  cOff:async()=>{try{if(!cIds)await cCheck();for(const id of cIds||[]){const r=await sb.auth.oauth.revokeGrant({clientId:id});if(r.error)throw r.error}cIds=[];put(CL);uaDraw();say(T('Claude is disconnected','Claude está desconectado'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ stIs:()=>{if(Date.now()-stAt>30000&&get(UID))setTimeout(stCheck,0);return stRow},stUrl:()=>{const t=get(ST);return t?(C.url||'').replace(/\/+$/,'')+'/functions/v1/steps/'+t:''},
+ stNew:async()=>{try{const b=crypto.getRandomValues(new Uint8Array(32)),t=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');let r=await sb.from('step_links').delete().eq('user_id',uid());if(r.error)throw r.error;r=await sb.from('step_links').insert({user_id:uid(),hash:h});if(r.error)throw r.error;put(ST,t);stRow={seen_at:null};stAt=Date.now();uaDraw()}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ stLook:stCheck,
+ stCopy:async()=>{try{await navigator.clipboard.writeText(UA.stUrl());say(T('Address copied','Dirección copiada'))}catch(e){say(T('Hold the address to copy it','Mantén pulsada la dirección para copiarla'))}},
+ stOff:async()=>{try{const r=await sb.from('step_links').delete().eq('user_id',uid());if(r.error)throw r.error;put(ST);stRow=null;uaDraw()}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  go,pIs:()=>pState,
  pOn:async()=>{let p='';try{p=await Notification.requestPermission()}catch(e){}if(p!=='granted')return pCheck();
   try{const reg=await pReg();await pSave(reg,await reg.pushManager.getSubscription()||await pNew(reg));pSet('on');say(T('This device will get your notifications','Este dispositivo recibirá tus notificaciones'))}
@@ -223,7 +234,7 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  pTest:async()=>{try{const reg=await pReg(),s=await reg.pushManager.getSubscription(),j=s?await pFn({action:'test',endpoint:s.endpoint}):{};if(j.result==='ok')return say(T('Test sent','Prueba enviada'));if(j.result==='gone'||j.error==='device'||!s){await pSave(reg,await pNew(reg));return say(T('Renewed on this device. Send the test again.','Renovado en este dispositivo. Envía la prueba otra vez.'))}throw 0}catch(e){say(T('The test didn’t go out. Try again.','La prueba no salió. Inténtalo de nuevo.'))}},
  newPassword:()=>login('new'),
  signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
-  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put(CL);put('ua:auth');location.reload()},
+  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put(CL);put(ST);put('ua:auth');location.reload()},
  download:async()=>{try{const D={};let from=0;for(;;){const r=await sb.from('docs').select('id,data').eq('user_id',uid()).order('id').range(from,from+499);if(r.error)throw r.error;r.data.forEach(d=>D[d.id]=d.data);if(r.data.length<500)break;from+=500}
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ultimate-app',v:1,docs:D})],{type:'application/json'}));a.download='ultimate-app-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   catch(e){say(T('Couldn’t download it. Check your connection.','No se pudo descargar. Comprueba tu conexión.'))}},

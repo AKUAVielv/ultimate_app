@@ -13,7 +13,7 @@ const EXH=[['Push-ups',100],['Pull-ups',50],['Dips',50],['Calf raises',50],['Shi
 const newHabs=()=>{const b={days:[0,1,2,3,4,5,6],created:ymd(new Date())};return[{id:'hsteps',name:'Steps',sys:'steps',target:10000,...b},...EXH.map(([name,target],i)=>({id:'hex'+i,name,...(target?{target}:{}),ex:1,...b,days:[...b.days]}))]};
 const defMeta=()=>({v:4,std:1,name:'',theme:'track',acc:'',radius:18,glass:true,targets:{water:10,sleep:8,move:30,pages:20},habits:newHabs(),birthdays:[],streaks:[],goals:[],wheel:Object.fromEntries(AREAS.map(a=>[a,5])),list:[],cards:Object.fromEntries(CARDS.map(c=>[c[0],true]))});
 const defDay=()=>({tasks:[],habits:{},water:0,sleep:null,move:0,pages:0,mood:null,energy:null});
-const S={meta:defMeta(),days:{}};
+const S={meta:defMeta(),days:{},exp:{},notes:{notes:[]},expTab:"d"};
 const HIST={};
 let firstK=null;
 const fromHist=k=>HIST[k]?Object.assign(defDay(),{habits:{...HIST[k]}}):defDay();
@@ -57,6 +57,16 @@ const frzOn=k=>frzL(k).includes(k);
 const frzOk=ok=>k=>{const v=ok(k);return v===false&&frzOn(k)?true:v};
 const stepsOk=k=>{const h=liveH().find(isSteps)||S.meta.habits.find(isSteps);if(!h||(h.created&&k<h.created)||(h.ended&&k>=h.ended)||hPaused(h,k))return null;return hDone(h,peek(k))};
 const isSteps=h=>/step|paso/i.test(h.name)||h.id==='hsteps'||h.sys==='steps';
+const trkAll=()=>{const L=[];for(const f of['water','sleep'])if(biOn(f)&&!biHab(f))L.push({id:'__'+f,k:'b',x:biItem(f)});for(const x of S.meta.trackers||[])if(!(x.sys==='steps'&&!biOn('steps')))L.push({id:x.id,k:'t',x});for(const x of actsL())L.push({id:x.id,k:'a',x});const o=S.meta.trOrd||[];return L.map((v,i)=>[v,o.indexOf(v.id)<0?1e3+i:o.indexOf(v.id)]).sort((a,b)=>a[1]-b[1]).map(a=>a[0])};
+const biItem=f=>({id:'__'+f,src:f,name:f==='water'?'Water':'Sleep',target:+S.meta.targets[f]});
+const isRunX=a=>!!a&&(a.id==='arun'||a.sys==='run');
+const isTrX=a=>!!a&&(a.id==='atrain'||a.sys==='train');
+const isRunA=a=>isRunX(a)||/run|corr|jog|trot/i.test(a.name||'');
+const actsRaw=()=>Array.isArray(S.meta.acts)?S.meta.acts:[{id:'arun',name:'Running',ic:'run'},{id:'atrain',name:'Training',ic:'train'}];
+const trOffs=()=>S.meta.trOff||[];
+const actsL=()=>actsRaw().filter(a=>!(isRunA(a)&&(trOffs().includes('run')||!featOn('runs')))&&!(isTrX(a)&&trOffs().includes('train')));
+const biHab=v=>{const L=S.meta.habits,f=v==='steps'?isSteps:v==='run'?isRunX:v==='train'?isTrX:h=>h.src===v;return liveH().find(f)||(v==='steps'?L.filter(f).pop():L.find(h=>f(h)&&h.off))};
+const biOn=v=>{if(v==='run'&&!featOn('runs'))return false;const h=biHab(v);if(v==='steps'&&(S.meta.trackers||[]).some(t=>t.sys==='steps'))return!trOffs().includes('steps');if(h)return !h.off&&!(h.ended&&h.ended<=todayK());if(v==='steps')return false;if(trOffs().includes(v))return false;return v==='run'?actsRaw().some(isRunA):v==='train'?actsRaw().some(isTrX):true};
 const hState=k=>{const hs=dueHabits(k);if(!hs.length)return'';const d=peek(k),r=hs.filter(h=>hDone(h,d)).length/hs.length,tk=todayK();if(k>tk)return'';if(r>=grF(k))return'g';if(frzOn(k))return'f';if(k===tk)return r>0?'p':'';const first=S.meta.habits.reduce((a,h)=>h.created&&h.created<a?h.created:a,'9999');const started=allFirst()||tk;return k>=(first<'9999'?first:started)?'r':''};
 const recDates=(p,upto)=>{const out=[],end=[upto||todayK(),p.e||'9999'].sort()[0];if(!p.s||p.s>end)return out;const d0=fromYmd(p.s);
  if(p.fr==='w'&&p.md){const sh=d=>{const w=d.getDay();if(w===6)d.setDate(d.getDate()+2);else if(w===0)d.setDate(d.getDate()+1);return d};for(let i=0;i<600;i++){const y=d0.getFullYear(),m=d0.getMonth()+i;if(ymd(new Date(y,m,1))>end)break;p.md.forEach(dd=>{const k=ymd(sh(new Date(y,m,dd)));if(k>=p.s&&k<=end)out.push(k)})}}
@@ -73,4 +83,4 @@ export const load=(docs,now,lang)=>{NOW=now?now.getTime():null;LANG=lang==='es'?
  S.meta=Object.assign(defMeta(),docs.meta||{});S.meta.targets=Object.assign(defMeta().targets,(docs.meta||{}).targets||{});if(!Array.isArray(S.meta.habits))S.meta.habits=[];
  for(const id in docs){const v=docs[id]||{};if(id==='runs')S.runs=v;else if(id==='xutd'){for(const l of['en','es'])Object.assign(UTD[l],v[l]||{})}else if(id.startsWith('hist')){for(const k in v.days||{}){HIST[k]=v.days[k];if(!firstK||k<firstK)firstK=k}}else if(/^d\d{4}-/.test(id))S.days[id.slice(1)]=tagD(Object.assign(defDay(),v),id.slice(1))}};
 export const nameOf=t=>(LANG==='es'&&NAMES[t])||utx(t)||String(t||'');
-export{S,pad,ymd,fromYmd,addD,todayK,peek,hState,runStreak,frzOk,greenOk,stepsOk,dueHabits,hDone,wkIn,incOn,bdaysOnLocal,featOn,utx,CUR,nm,isTask};
+export{S,defDay,tagD,pad,ymd,fromYmd,addD,todayK,peek,hState,runStreak,frzOk,greenOk,stepsOk,dueHabits,hDone,wkIn,incOn,bdaysOnLocal,featOn,utx,CUR,nm,isTask,trkAll,hGet,tVal,hVal,frzOn};

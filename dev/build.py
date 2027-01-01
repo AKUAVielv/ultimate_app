@@ -52,16 +52,30 @@ r('"askBeforeDeleting":false}','"askBeforeDeleting":false,"logo":{"background":"
 r("how my habit dials look;","how my habit dials look; the background and letter colors of my logo (black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta or gray, two different ones);")
 r("cómo se ven las esferas de mis hábitos","los colores de fondo y de letras de mi logo (en inglés: black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta o gray, dos distintos); cómo se ven las esferas de mis hábitos")
 # notifications: settings card, defaults and setup code
-r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+open(W+'/src/claude.js',encoding='utf8').read()+"const SETG=[")
+r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+open(W+'/src/claude.js',encoding='utf8').read()+open(W+'/src/steps.js',encoding='utf8').read()+"const SETG=[")
 r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defaults']],['notif','Notifications','Notificaciones',['Notifications','Notificaciones']],['claude','Claude','Claude',['Claude']],")
 r(" h+=uiSetCard();"," h+=ntfCard()+clCard();h+=uiSetCard();")
 r(" feattg:e=>{"," ntftg:e=>{const k=e.dataset.k;ntfSet(k,{on:!ntfOf(k).on})},ntfhide:()=>{S.meta.ntf={...(S.meta.ntf||{}),hide:!(S.meta.ntf||{}).hide};saveMeta()},\n feattg:e=>{")
 r("bdremt:e=>{","ntft:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;ntfSet(e.dataset.k,{t:e.value});return true},bdremt:e=>{")
 r(".nsw:disabled{",".navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
 r('"logo":{"background":"black","letters":"white"}}','"logo":{"background":"black","letters":"white"},"notifications":{"morning":"08:00","habitsLeft":"21:00","streakAtRisk":"22:30","payments":"10:00","birthdays":null,"tasks":false,"hideDetails":false}}',2)
-r("how my habit dials look; the background","which notifications I want and at what time (a morning summary, habits left for a green day, a streak about to end, payments the day before, birthdays, tasks at their time) and whether to hide details on the lock screen; how my habit dials look; the background")
-r("los colores de fondo y de letras de mi logo","qué notificaciones quiero y a qué hora (resumen de la mañana, hábitos que faltan para un día verde, racha a punto de acabar, pagos el día antes, cumpleaños, tareas a su hora) y si ocultar los detalles en la pantalla de bloqueo; los colores de fondo y de letras de mi logo")
+r("how my habit dials look; the background","which notifications I want and at what time (a morning summary, habits left for a green day, a streak about to end, payments the day before, birthdays, tasks at their time, a habit at its own time if it isn’t done) and whether to hide details on the lock screen; how my habit dials look; the background")
+r("los colores de fondo y de letras de mi logo","qué notificaciones quiero y a qué hora (resumen de la mañana, hábitos que faltan para un día verde, racha a punto de acabar, pagos el día antes, cumpleaños, tareas a su hora, un hábito a su propia hora si no está hecho) y si ocultar los detalles en la pantalla de bloqueo; los colores de fondo y de letras de mi logo")
 r("if(s.logo&&UA.LC","{const q=s.notifications;if(q&&typeof q==='object'){const n={...(M.ntf||{})};for(const[f,k]of[['morning','m'],['habitsLeft','h'],['streakAtRisk','s'],['payments','b'],['birthdays','d']]){const v=q[f];if(v===null||v===false)n[k]={...(n[k]||{}),on:false};else if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v||''))n[k]={on:true,t:v}}if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.hideDetails==='boolean')n.hide=q.hideDetails;M.ntf=n}}if(s.logo&&UA.LC")
+# reminders of single habits, and automatic steps
+r("'ifw'):''}${fld(TT('Color','Color'),swatch('icol',id,col,1),'ifw')}","'ifw'):''}${remFld(x)}${fld(TT('Color','Color'),swatch('icol',id,col,1),'ifw')}")
+r(" ntftg:e=>{"," irem:e=>{const k=e.dataset.k;remSet(k,{on:!remOf(k).on})},ntftg:e=>{")
+r("ntft:e=>{if(","iremt:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;remSet(e.dataset.k,{t:e.value,on:true})},ntft:e=>{if(")
+r("h+=habSetCard()+trkSetCard()+greenCard();","h+=habSetCard()+trkSetCard()+stepCard()+greenCard();")
+r("['Habits','Tracking','Green days']","['Habits','Tracking','Automatic steps','Pasos automáticos','Green days']")
+r("const impX=(o,x)=>{","const impX=(o,x)=>{if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.reminder||''))S.meta.rem={...(S.meta.rem||{}),[remK(o)]:{on:true,t:x.reminder}};")
+r('"showAs":"","step":null}','"showAs":"","step":null,"reminder":null}',4)
+r("ic:'train'},{color:t.color})","ic:'train'},{color:t.color,reminder:t.reminder})")
+r('<section class="card"><div class="ch"><h3>Green days</h3>',"<section class=\"card${biOn('steps')&&/\\bpcwhole\\b/.test(document.documentElement.className)?' w2':''}\"><div class=\"ch\"><h3>Green days</h3>")
+r('"showAs" is dial, bar or number.','"showAs" is dial, bar or number. "reminder" is a time such as "20:00", to be told if it isn’t done by then, or null.')
+r('bar (barra) o number (número).','bar (barra) o number (número). "reminder" es una hora como "20:00", para avisarme si aún no está hecho, o null.')
+r('"birthdays":null,"tasks":false,"hideDetails":false}','"birthdays":null,"tasks":false,"habitReminders":true,"hideDetails":false}',2)
+r("if(typeof q.tasks==='boolean')n.t={on:q.tasks};","if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.habitReminders==='boolean')n.r={on:q.habitReminders};")
 # watchlist: a price sheet the app creates itself, plus CoinGecko and gold-api.com
 r("const wsSetup=async()=>{","""const wsOn=()=>S.meta.wsOwn&&S.meta.wsOwn===S.meta.wsheet?S.meta.wsheet:'';
 window.uaPrices=async()=>{const ES=LANG==='es';if(wsOn())return wqGet(true);try{const p=await wsCall('create_spreadsheet',{title:ES?'Ultimate App · Precios':'Ultimate App · Prices',tab:WS_TAB});if(!p.spreadsheetId)throw{};S.meta.wsheet=S.meta.wsOwn=p.spreadsheetId;S._wsErr='';S._wsOff=0;saveMeta();await wsSync();await new Promise(r=>setTimeout(r,2500));render();toast(ES?'Precios activados':'Prices turned on');wqGet(true)}catch(e){toast(e&&e.code==='api_off'?(ES?'Falta activar Google Sheets en Google Cloud':'Google Sheets isn’t turned on in Google Cloud yet'):(ES?'No se pudieron activar los precios. Inténtalo otra vez.':'Couldn’t turn on prices. Try again.'))}};
