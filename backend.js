@@ -14,7 +14,7 @@ const enter=async(u,fresh)=>{
  if(get(UID)&&get(UID)!==u.id)wipe();
  put(UID,u.id);put(MAIL,u.email||'');
  if(fresh||get(ADM)==null){try{const r=await sb.rpc('is_admin');if(!r.error)put(ADM,r.data?'1':'0')}catch(e){}}
- hideLogin();ready();gBack();pCheck()};
+ hideLogin();ready();gBack();pCheck();cCheck()};
 
 /* ---------- login ---------- */
 let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
@@ -186,6 +186,11 @@ const quotes=async(L,signal)=>{const out={},J=async u=>{const r=await fetch(u,{s
  ask('ids',C.filter(a=>COIN[a.s]),a=>COIN[a.s]);ask('symbols',C.filter(a=>!COIN[a.s]),a=>a.s.toLowerCase());
  await Promise.allSettled(jobs);return out};
 
+/* ---------- Claude ---------- */
+const CL='ua:cl',MCP=(C.url||'').replace(/\/+$/,'')+'/functions/v1/mcp';let cIds=null; /* null: not known yet */
+const cCheck=async()=>{try{const r=await sb.auth.oauth.listGrants();if(r.error)throw r.error;const o=cIds;cIds=(r.data||[]).map(g=>g.client&&(g.client.id||g.client.client_id)).filter(Boolean);put(CL,cIds.length?'1':null);if((!o||o.length!==cIds.length)&&window.uaDraw)uaDraw()}catch(e){}};
+const cGo=t=>{const q='claude.ai/new?q='+encodeURIComponent(t),w='https://'+q,u=/Android/i.test(navigator.userAgent)?'intent://'+q+'#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url='+encodeURIComponent(w)+';end':w;if(u!==w){location.href=u;return}const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+
 /* ---------- weather (Open-Meteo, free, no account) ---------- */
 const wc=c=>c===0||c===1?'clear':c===2?'partly':c===3?'cloudy':c===45||c===48?'fog':c>=51&&c<=57?'drizzle':c>=61&&c<=67||c>=80&&c<=82?'rain':c>=71&&c<=77||c===85||c===86?'snow':c>=95?'storm':'cloudy';
 const weather=async(loc,signal)=>{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+loc.lat).toFixed(3)}&longitude=${(+loc.lon).toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`,{signal});if(!r.ok)throw{code:r.status===429?'rate_limited':'error'};const j=await r.json();return{temp:j.current.temperature_2m,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],code:wc(j.current.weather_code),src:'Open-Meteo',obs:String(j.current.time||'').slice(11,16)}};
@@ -207,6 +212,9 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  gPrices:async()=>{if(!gPr)try{await gTok()}catch(e){}if(gPr)return uaPrices();try{const j=await gFn('start',{prices:true});if(j.url){put('ua:pr','1');return location.assign(j.url)}say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  quotes,
  gOff:async()=>{try{await gFn('disconnect');gSet({connected:false});if(window.uaGoogle)uaGoogle(0)}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
+ cOn:()=>!!get(CL),cUrl:MCP,cAsk:t=>cGo(t),cLook:cCheck,
+ cCopy:async()=>{try{await navigator.clipboard.writeText(MCP);say(T('Address copied','Dirección copiada'))}catch(e){say(T('Hold the address to copy it','Mantén pulsada la dirección para copiarla'))}},
+ cOff:async()=>{try{if(!cIds)await cCheck();for(const id of cIds||[]){const r=await sb.auth.oauth.revokeGrant({clientId:id});if(r.error)throw r.error}cIds=[];put(CL);uaDraw();say(T('Claude is disconnected','Claude está desconectado'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  go,pIs:()=>pState,
  pOn:async()=>{let p='';try{p=await Notification.requestPermission()}catch(e){}if(p!=='granted')return pCheck();
   try{const reg=await pReg();await pSave(reg,await reg.pushManager.getSubscription()||await pNew(reg));pSet('on');say(T('This device will get your notifications','Este dispositivo recibirá tus notificaciones'))}
@@ -215,7 +223,7 @@ const UA=window.UA={mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  pTest:async()=>{try{const reg=await pReg(),s=await reg.pushManager.getSubscription(),j=s?await pFn({action:'test',endpoint:s.endpoint}):{};if(j.result==='ok')return say(T('Test sent','Prueba enviada'));if(j.result==='gone'||j.error==='device'||!s){await pSave(reg,await pNew(reg));return say(T('Renewed on this device. Send the test again.','Renovado en este dispositivo. Envía la prueba otra vez.'))}throw 0}catch(e){say(T('The test didn’t go out. Try again.','La prueba no salió. Inténtalo de nuevo.'))}},
  newPassword:()=>login('new'),
  signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
-  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put('ua:auth');location.reload()},
+  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put(CL);put('ua:auth');location.reload()},
  download:async()=>{try{const D={};let from=0;for(;;){const r=await sb.from('docs').select('id,data').eq('user_id',uid()).order('id').range(from,from+499);if(r.error)throw r.error;r.data.forEach(d=>D[d.id]=d.data);if(r.data.length<500)break;from+=500}
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ultimate-app',v:1,docs:D})],{type:'application/json'}));a.download='ultimate-app-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   catch(e){say(T('Couldn’t download it. Check your connection.','No se pudo descargar. Comprueba tu conexión.'))}},

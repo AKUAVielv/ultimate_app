@@ -52,9 +52,9 @@ r('"askBeforeDeleting":false}','"askBeforeDeleting":false,"logo":{"background":"
 r("how my habit dials look;","how my habit dials look; the background and letter colors of my logo (black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta or gray, two different ones);")
 r("cómo se ven las esferas de mis hábitos","los colores de fondo y de letras de mi logo (en inglés: black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta o gray, dos distintos); cómo se ven las esferas de mis hábitos")
 # notifications: settings card, defaults and setup code
-r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+"const SETG=[")
-r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defaults']],['notif','Notifications','Notificaciones',['Notifications','Notificaciones']],")
-r(" h+=uiSetCard();"," h+=ntfCard();h+=uiSetCard();")
+r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+open(W+'/src/claude.js',encoding='utf8').read()+"const SETG=[")
+r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defaults']],['notif','Notifications','Notificaciones',['Notifications','Notificaciones']],['claude','Claude','Claude',['Claude']],")
+r(" h+=uiSetCard();"," h+=ntfCard()+clCard();h+=uiSetCard();")
 r(" feattg:e=>{"," ntftg:e=>{const k=e.dataset.k;ntfSet(k,{on:!ntfOf(k).on})},ntfhide:()=>{S.meta.ntf={...(S.meta.ntf||{}),hide:!(S.meta.ntf||{}).hide};saveMeta()},\n feattg:e=>{")
 r("bdremt:e=>{","ntft:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;ntfSet(e.dataset.k,{t:e.value});return true},bdremt:e=>{")
 r(".nsw:disabled{",".navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
@@ -77,6 +77,9 @@ i=s.index('<div class="wsl">${S.meta.wsheet?');j=s.index('</div><form class="add
 s=s[:i]+"""<div class="wsl">${wsOn()?`<span class="mut" style="flex:1 1 100%">${ES?'Acciones, fondos e índices desde Google Finance, con una hoja que la app guarda en tu Drive':'Stocks, funds and indices from Google Finance, through a sheet the app keeps in your Drive'}${S._wsErr?` · <b class="wdn">${ES?'no se pudo leer':'couldn’t read it'}</b>`:''}</span><a class="btn g" style="text-decoration:none" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(wsOn())}" target="_blank" rel="noopener">${ES?'Abrir':'Open'}</a><button type="button" class="btn g" data-a="wsunlink">${ES?'Parar':'Stop'}</button>`:`<span class="mut" style="flex:1 1 100%">${ES?'Las criptomonedas, el oro y la plata ya tienen precio. Las acciones, fondos e índices necesitan Google.':'Crypto, gold and silver already have prices. Stocks, funds and indices need Google.'}</span><button type="button" class="btn" onclick="UA.gPrices()">${ES?'Activar con Google':'Turn on with Google'}</button>`}</div><small class="mut">${ES?'Cripto':'Crypto'}: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" translate="no" style="color:inherit">Data provided by CoinGecko</a> · ${ES?'Metales':'Metals'}: <a href="https://gold-api.com" target="_blank" rel="noopener" translate="no" style="color:inherit">gold-api.com</a></small>"""+s[j+6:]
 r("wsunlink:()=>{delete S.meta.wsheet;","wsunlink:()=>{delete S.meta.wsheet;delete S.meta.wsOwn;")
 r("'Añade un símbolo o nombre, p. ej. ETH o Tesla':'Add a symbol or name, e.g. ETH or Tesla'","'Símbolo, p. ej. ETHUSD':'Symbol, e.g. ETHUSD'")
+# Clear your head: pass the text to Claude when it is connected
+r(':`<button type="button" class="btn g" id="tx_x">${ES?\'Descartar\':\'Discard\'}</button><button type="button" class="btn" id="tx_ok">${ES?\'Ordenar\':\'Sort it\'}</button>`',':`${UA.cOn()?`<button type="button" class="btn g" id="tx_cl" style="margin-right:auto">${ES?\'Preguntar a Claude\':\'Ask Claude\'}</button>`:\'\'}<button type="button" class="btn g" id="tx_x">${ES?\'Descartar\':\'Discard\'}</button><button type="button" class="btn" id="tx_ok">${ES?\'Ordenar\':\'Sort it\'}</button>`')
+r("else{$('tx_ok').onclick=()=>A.sort();","else{if($('tx_cl'))$('tx_cl').onclick=()=>{const v=b.value.trim();close();UA.cAsk('Ultimate App: '+v)};$('tx_ok').onclick=()=>A.sort();")
 # Google isn't connected in this version yet: no messages about it
 m=re.search(r"const toast=\((\w+)[^)]*\)=>\{",s);assert m;s=s[:m.end()]+"if(G.state==='unavailable'&&/Google/.test(%s))return;"%m[1]+s[m.end():]
 for w in['Claude','u_eOG','hist.json','exp.json','1rkhG7','Villalegre']:

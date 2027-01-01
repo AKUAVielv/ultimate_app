@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { handle } from "./core.ts";
 import { newKeys, type Keys } from "./push.ts";
 import { today } from "./gday.ts";
+// an assistant such as Claude signs in with a token that carries client_id: this function is only for the app itself
+const assistant = (jwt: string) => { try { return !!JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).client_id; } catch { return true; } };
 const env = (k: string) => Deno.env.get(k) || "";
 let service = env("SUPABASE_SERVICE_ROLE_KEY");
 if (!service) { try { service = (Object.values(JSON.parse(env("SUPABASE_SECRET_KEYS")))[0] as string) || ""; } catch { /* none */ } }
@@ -12,7 +14,7 @@ Deno.serve(async (req) => {
   try {
     return await handle(req, {
       fetch,
-      user: async (jwt) => { if (!jwt) return null; const { data, error } = await db.auth.getUser(jwt); return error ? null : data.user?.id || null; },
+      user: async (jwt) => { if (!jwt) return null; const { data, error } = await db.auth.getUser(jwt); return error || assistant(jwt) ? null : data.user?.id || null; },
       cron: async (k) => ok(await db.rpc("push_cron_ok", { k })) === true,
       keys: async () => {
         if (keys) return keys;

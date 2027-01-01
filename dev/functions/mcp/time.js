@@ -1,0 +1,1 @@
+export const local=(tz,now=new Date())=>{let p;try{p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(now)}catch{return local('Europe/Madrid',now)}const g=t=>p.find(x=>x.type===t).value;return{k:`${g('year')}-${g('month')}-${g('day')}`,t:`${g('hour')}:${g('minute')}`}};
