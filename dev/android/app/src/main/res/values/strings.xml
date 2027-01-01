@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Ultimate Steps</string>
+  <string name="why">Reads your daily steps from Health Connect and sends only that number to your Ultimate App. Nothing else, to nobody else.</string>
+  <string name="today">steps today</string>
+  <string name="s1">1. Address from Ultimate App</string>
+  <string name="s1h">In your app: Settings, Habits, Automatic steps, Copy</string>
+  <string name="paste">Paste</string>
+  <string name="change">Change</string>
+  <string name="saved">Address saved</string>
+  <string name="badaddr">Copy the address in your app first, then press Paste</string>
+  <string name="s2">2. Read your steps</string>
+  <string name="s2h">Allow steps, and access in the background</string>
+  <string name="nobg">Steps are allowed. Access in the background is missing, so it only sends while this is open</string>
+  <string name="nobgsup">This phone’s Health Connect can’t read in the background yet. Update Google Play system and try again</string>
+  <string name="allow">Allow</string>
+  <string name="allowed">Allowed, also in the background</string>
+  <string name="s3">3. Keep it running</string>
+  <string name="s3h">Without this, the phone may stop it to save battery</string>
+  <string name="batok">Not limited by battery saving. In the app’s settings, also allow it to start by itself</string>
+  <string name="open">Open</string>
+  <string name="send">Send now</string>
+  <string name="sending">Sending</string>
+  <string name="never">Not sent yet</string>
+  <string name="sent">Last sent %1$s</string>
+  <string name="next">It sends by itself about every 15 minutes</string>
+  <string name="nosteps">Health Connect has no steps for today yet. It starts counting once it’s allowed: walk a little and try again</string>
+  <string name="e_net">No connection. It tries again by itself</string>
+  <string name="e_addr">Your app doesn’t recognize this address. Make a new one there and paste it</string>
+  <string name="e_srv">The server didn’t answer well (%1$s). It tries again by itself</string>
+  <string name="e_read">Couldn’t read Health Connect (%1$s)</string>
+  <string name="e_bg">In the background it wasn’t allowed to read your steps</string>
+</resources>

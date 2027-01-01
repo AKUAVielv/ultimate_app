@@ -1,0 +1,26 @@
+# Compiles the small Android app in dev/android, without signing it, and leaves the result in the branch steps-build.
+name: Steps app
+on:
+  push:
+    branches: [steps-app]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Build
+        run: |
+          mkdir out; cd dev/android
+          set +e; gradle --no-daemon :app:assembleRelease :app:lintRelease > ../../out/log.txt 2>&1; echo "$?" > ../../out/exit.txt
+          cp app/build/outputs/apk/release/*.apk ../../out/steps-unsigned.apk; cp app/build/reports/lint-results-release.txt ../../out/lint.txt
+          cp "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/lib/apksigner.jar" ../../out/
+          cp "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/zipalign" ../../out/; true
+      - name: Leave the result
+        run: |
+          cd out; echo "$GITHUB_SHA" > commit.txt; git init -q -b steps-build; git config user.name build; git config user.email build@users.noreply.github.com
+          git add -A; git commit -qm "Build of $GITHUB_SHA"; git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" steps-build

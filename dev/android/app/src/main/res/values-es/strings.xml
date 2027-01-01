@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Ultimate Steps</string>
+  <string name="why">Lee tus pasos del día en Health Connect y envía solo ese número a tu Ultimate App. Nada más, a nadie más.</string>
+  <string name="today">pasos hoy</string>
+  <string name="s1">1. Dirección de Ultimate App</string>
+  <string name="s1h">En tu app: Ajustes, Hábitos, Pasos automáticos, Copiar</string>
+  <string name="paste">Pegar</string>
+  <string name="change">Cambiar</string>
+  <string name="saved">Dirección guardada</string>
+  <string name="badaddr">Copia antes la dirección en tu app y pulsa Pegar</string>
+  <string name="s2">2. Leer tus pasos</string>
+  <string name="s2h">Permite los pasos y el acceso en segundo plano</string>
+  <string name="nobg">Los pasos están permitidos. Falta el acceso en segundo plano, así que solo envía con esto abierto</string>
+  <string name="nobgsup">Health Connect aún no puede leer en segundo plano en este móvil. Actualiza el sistema de Google Play y prueba otra vez</string>
+  <string name="allow">Permitir</string>
+  <string name="allowed">Permitido, también en segundo plano</string>
+  <string name="s3">3. Que siga funcionando</string>
+  <string name="s3h">Sin esto, el móvil puede pararla para ahorrar batería</string>
+  <string name="batok">Sin límite por ahorro de batería. En los ajustes de la app, permite también que se inicie sola</string>
+  <string name="open">Abrir</string>
+  <string name="send">Enviar ahora</string>
+  <string name="sending">Enviando</string>
+  <string name="never">Aún sin enviar</string>
+  <string name="sent">Último envío %1$s</string>
+  <string name="next">Envía sola cada 15 minutos más o menos</string>
+  <string name="nosteps">Health Connect aún no tiene pasos de hoy. Empieza a contar al permitirlo: camina un poco y prueba otra vez</string>
+  <string name="e_net">Sin conexión. Vuelve a intentarlo sola</string>
+  <string name="e_addr">Tu app no reconoce esta dirección. Crea una nueva allí y pégala</string>
+  <string name="e_srv">El servidor no respondió bien (%1$s). Vuelve a intentarlo sola</string>
+  <string name="e_read">No se pudo leer Health Connect (%1$s)</string>
+  <string name="e_bg">En segundo plano no pudo leer tus pasos</string>
+</resources>
