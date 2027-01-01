@@ -24,5 +24,5 @@ async def m():
                         im.quantize(32,method=Image.Quantize.FASTOCTREE).save(R+k+'-512.png',optimize=True);im.resize((192,192),Image.LANCZOS).quantize(48,method=Image.Quantize.FASTOCTREE).save(R+k+'-192.png',optimize=True)
                     else:im.convert('RGB').quantize(16).save(R+k+'-mask.png',optimize=True)
                 if D:continue
-                json.dump({'id':'./','name':'Ultimate App','short_name':'Ultimate','description':'Planner, habits, expenses, goals and notes','start_url':'../../','scope':'../../','display':'standalone','background_color':LC[a],'theme_color':LC[a],'icons':[{'src':k+'-192.png?v=2','sizes':'192x192','type':'image/png'},{'src':k+'-512.png?v=2','sizes':'512x512','type':'image/png'},{'src':k+'-mask.png?v=2','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(R+k+'.webmanifest','w'))
+                json.dump({'id':'./','name':'Ultimate App','short_name':'Ultimate App','description':'Planner, habits, expenses, goals and notes','start_url':'../../','scope':'../../','display':'standalone','background_color':LC[a],'theme_color':LC[a],'icons':[{'src':k+'-192.png?v=2','sizes':'192x192','type':'image/png'},{'src':k+'-512.png?v=2','sizes':'512x512','type':'image/png'},{'src':k+'-mask.png?v=2','sizes':'512x512','type':'image/png','purpose':'maskable'}]},open(R+k+'.webmanifest','w'))
 asyncio.run(m())
