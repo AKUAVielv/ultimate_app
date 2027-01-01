@@ -10,6 +10,9 @@ threading.Thread(target=http.server.ThreadingHTTPServer(('',8782),functools.part
 UID='11111111-1111-1111-1111-111111111111';b=lambda o:base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
 sess={'access_token':b({'alg':'none'})+'.'+b({'sub':UID,'exp':int(time.time())+9999,'role':'authenticated'})+'.x','token_type':'bearer','expires_in':9999,'expires_at':int(time.time())+9999,'refresh_token':'r','user':{'id':UID,'email':'x@example.com','aud':'authenticated'}}
 D={'meta':{**json.load(open(T+'synthmeta.json')),'lang':'en'},'notes':json.load(open(T+'synthnotes.json')),**json.load(open(T+'synthdays.json'))}
+VER={};WR=[];_n=[0]
+def NOWV(d=1):
+    _n[0]+=d;return (datetime.datetime(2026,12,31,18,0,0)+datetime.timedelta(seconds=_n[0]*20,microseconds=123)).isoformat()+'+00:00'
 store={};G={'mode':'off','calls':[],'ev':{},'n':0,'fail401':0};bad=0
 def ok(n,v,x=''):
     global bad;bad+=not v;print('ok ' if v else 'BAD',n,'' if v else x)
@@ -27,11 +30,18 @@ async def api(r):
     elif '/token' in u:o=sess
     elif '/rpc/' in u:o=True
     elif '/docs' in u:
+        Q2=U.parse_qs(U.urlparse(u).query);f=lambda k:Q2[k][0][3:] if k in Q2 else None;one='vnd.pgrst.object' in (q.headers.get('accept') or '')
+        for k in store:VER.setdefault(k,NOWV(0))
         if q.method=='POST':
-            P=q.post_data_json
-            for x in P if isinstance(P,list) else [P]:store[x['id']]=x['data']
-            o={'updated_at':'2026-12-31T18:00:01+00:00'}
-        else:o=[{'id':k,'data':v,'updated_at':'2026-12-31T18:00:00+00:00'} for k,v in store.items()]
+            x=q.post_data_json
+            if x['id'] in store:return await r.fulfill(status=409,headers=H,json={'code':'23505','message':'duplicate key'})
+            store[x['id']]=x['data'];VER[x['id']]=NOWV();WR.append(x['id']);o={'updated_at':VER[x['id']]}
+        elif q.method=='PATCH':
+            k=f('id');hit=k in store and VER[k]==f('updated_at');WR.append(k if hit else '!'+k)
+            if hit:store[k]=q.post_data_json['data'];VER[k]=NOWV()
+            o=[{'updated_at':VER[k]}] if hit else []
+        elif f('id'):o={'data':store[f('id')],'updated_at':VER[f('id')]} if f('id') in store else None
+        else:g=(Q2.get('updated_at') or ['gte.0'])[0][4:];o=[{'id':k,'data':v,'updated_at':VER[k]} for k,v in store.items() if g=='0' or VER[k][:19]>=g[:19]]
     elif '/suggestions' in u:o=[]
     await r.fulfill(status=200,headers=H,json=o)
 async def goog(r):

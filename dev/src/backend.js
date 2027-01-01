@@ -9,7 +9,7 @@ const sb=C.url&&C.key?supabase.createClient(C.url,C.key,{auth:{persistSession:tr
 let ready,isReady=new Promise(r=>ready=r),leaving=false;
 /* keep: device settings such as text size and layout stay when the account changes */
 const KEEP=['bg','calmode','phoneview','pcview','device','fsz'].map(k=>LS+k);
-const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(LS)&&!KEEP.includes(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(LS)&&!KEEP.includes(k)||k.startsWith('ua:b:')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 const enter=async(u,fresh)=>{
  if(get(UID)&&get(UID)!==u.id)wipe();
  put(UID,u.id);put(MAIL,u.email||'');
@@ -66,7 +66,22 @@ const pull=async all=>{ /* everything the first time, then only what changed */
   const r=await q.order('updated_at').order('id').range(from,from+size-1);if(r.error)throw r.error;
   for(const d of r.data){if(!last||Date.parse(d.updated_at)>Date.parse(last))last=d.updated_at;if(known[d.id]!==d.updated_at){known[d.id]=d.updated_at;out.push(d)}}
   if(r.data.length<size)return out;from+=size}};
-const give=L=>cb&&cb({metadata:{fromCache:false},docs:L.map(d=>({id:d.id,data:()=>d.data}))});
+/* Two devices at once. B keeps, for each document, the last version this device and the server agreed on. Saving only works on top of that version; if somebody else saved in between, both changes are combined. */
+const BK='ua:b:',B={},H={};let hT=null;
+const bGet=id=>{if(!B[id])try{B[id]=JSON.parse(get(BK+id)||'null')}catch(e){}return B[id]||null},bSet=(id,v,d)=>{B[id]={v,d};put(BK+id,JSON.stringify(B[id]))};
+const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>x in b&&same(a[x],b[x]))};
+const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const keyed=L=>{const M=new Map();for(const x of L){const k=obj(x)?(typeof x.id==='string'||typeof x.id==='number'?'#'+x.id:null):typeof x==='string'?'s'+x:Array.isArray(x)?'a'+JSON.stringify(x):null;if(k===null||M.has(k))return null;M.set(k,x)}return M};
+const merge=(b,m,t)=>{if(same(m,b)||same(m,t))return t;if(same(t,b))return m;
+ if(obj(m)&&obj(t)){const o={},q=obj(b)?b:{};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const im=k in m,it=k in t,ib=k in q;if(im&&it)o[k]=merge(q[k],m[k],t[k]);else if(im){if(!ib||!same(m[k],q[k]))o[k]=m[k]}else if(!ib||!same(t[k],q[k]))o[k]=t[k]}return o}
+ if(Array.isArray(m)&&Array.isArray(t)){const q=keyed(Array.isArray(b)?b:[]),M=keyed(m),W=keyed(t);if(!q||!M||!W)return m;const o=[],ks=[...M.keys()],kt=[...W.keys()],kb=[...q.keys()],mine=!same(ks.filter(k=>q.has(k)),kb.filter(k=>M.has(k))),[F,S]=mine?[ks,kt]:[kt,ks],all=F.slice();
+  S.forEach((k,i)=>{if(all.includes(k))return;let at=-1;for(let n=i-1;n>=0&&at<0;n--)at=all.indexOf(S[n]);all.splice(at+1,0,k)});
+  for(const k of all){const im=M.has(k),it=W.has(k),ib=q.has(k);if(im&&it)o.push(merge(q.get(k),M.get(k),W.get(k)));else if(im){if(!ib||!same(M.get(k),q.get(k)))o.push(M.get(k))}else if(!ib||!same(W.get(k),q.get(k)))o.push(W.get(k))}return o}
+ return m};
+const held=id=>!!(window.uaHeld&&uaHeld(id)),ms=x=>Date.parse(x)||0;
+const give=L=>{if(!cb)return;const ok=[];for(const d of L){if(held(d.id)){H[d.id]=d;continue}delete H[d.id];bSet(d.id,d.updated_at,d.data);ok.push(d)}cb({metadata:{fromCache:false},docs:ok.map(d=>({id:d.id,data:()=>d.data}))});later()};
+/* what arrived while this device was saving the same document is shown right after */
+const later=()=>{if(hT||!Object.keys(H).length)return;hT=setTimeout(()=>{hT=null;const L=[];for(const id in H){const d=H[id],b=bGet(id);if(b&&b.v&&(b.v===d.updated_at||ms(b.v)>ms(d.updated_at))){delete H[id];continue}if(!held(id)){delete H[id];L.push(d)}}if(L.length)give(L);else later()},400)};
 const changes=()=>{if(!cb||leaving)return;if(window.uaFlush&&unsent()&&navigator.onLine)uaFlush();if(busy){again=true;return}
  busy=pull(false).then(L=>{if(L.length)give(L)}).catch(()=>{}).finally(()=>{busy=null;if(again){again=false;changes()}})};
 let live=false;
@@ -81,7 +96,14 @@ const docs={onSnapshot:(f,err)=>{let dead=false;cb=s=>{if(!dead)f(s)};
   return()=>{dead=true;for(const k in known)delete known[k];last=''}}};
 const docRef=id=>({
  get:async()=>{const r=await sb.from('docs').select('data').eq('user_id',uid()).eq('id',id).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data?r.data.data:undefined}},
- set:async v=>{const r=await sb.from('docs').upsert({user_id:uid(),id,data:v},{onConflict:'user_id,id'}).select('updated_at').single();if(r.error)throw r.error;known[id]=r.data.updated_at},
+ set:async v=>{const T0=()=>sb.from('docs'),chk=r=>{if(r.error)throw r.error;return r.data},put1=(d,ver)=>T0().update({data:d}).eq('user_id',uid()).eq('id',id).eq('updated_at',ver).select('updated_at').then(chk);
+  for(let n=0;n<6;n++){let b=bGet(id);
+   if(!b){const r=await T0().insert({user_id:uid(),id,data:v}).select('updated_at').single();if(!r.error){known[id]=r.data.updated_at;bSet(id,r.data.updated_at,v);return}if(r.error.code!=='23505')throw r.error}
+   else if(b.v){const r=await put1(v,b.v);if(r.length){known[id]=r[0].updated_at;bSet(id,r[0].updated_at,v);return}}
+   const t=chk(await T0().select('data,updated_at').eq('user_id',uid()).eq('id',id).maybeSingle());if(!t){delete B[id];put(BK+id);continue}
+   const m=merge(b?b.d:undefined,v,t.data);let ver=t.updated_at;if(!same(m,t.data)){const r=await put1(m,ver);if(!r.length)continue;ver=r[0].updated_at}
+   known[id]=ver;if(same(m,v))bSet(id,ver,v);else{bSet(id,'',v);H[id]={id,data:m,updated_at:ver};later()}return}
+  throw Error('busy')},
  delete:async()=>{const r=await sb.from('docs').delete().eq('user_id',uid()).eq('id',id);if(r.error)throw r.error}});
 const sugRef=u=>({
  get:async()=>{const r=await sb.from('suggestions').select('items').eq('user_id',u).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data?{items:r.data.items}:undefined}},
