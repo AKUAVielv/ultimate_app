@@ -85,7 +85,8 @@ const docRef=id=>({
  delete:async()=>{const r=await sb.from('docs').delete().eq('user_id',uid()).eq('id',id);if(r.error)throw r.error}});
 const sugRef=u=>({
  get:async()=>{const r=await sb.from('suggestions').select('items').eq('user_id',u).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data?{items:r.data.items}:undefined}},
- set:async v=>{const items=v.items||[];const r=u===uid()?await sb.from('suggestions').upsert({user_id:u,items},{onConflict:'user_id'}):await sb.from('suggestions').update({items}).eq('user_id',u);if(r.error)throw r.error;if(sugGo)sugGo()}});
+ set:async v=>{const items=v.items||[];const r=u===uid()?await sb.from('suggestions').upsert({user_id:u,items},{onConflict:'user_id'}):await sb.from('suggestions').update({items}).eq('user_id',u);if(r.error)throw r.error;if(sugGo)sugGo()},
+ delete(){return this.set({items:[]})}});
 let sugGo=null;
 const sugs={onSnapshot:(f,err)=>{const go=sugGo=()=>sb.from('suggestions').select('user_id,items').then(r=>r.error?err&&err(r.error):f({docs:r.data.map(x=>({id:x.user_id,data:()=>({items:x.items})}))}));go();
   const c=sb.channel('sug').on('postgres_changes',{event:'*',schema:'public',table:'suggestions'},go).subscribe();return()=>sb.removeChannel(c)}};
