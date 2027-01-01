@@ -19,3 +19,9 @@ adb shell input keyevent HOME; sleep 2; adb shell "run-as $P cp /data/local/tmp/
 adb shell cmd uimode night yes; adb shell cmd locale set-app-locales $P --user 0 --locales es-ES > $O/loc.txt 2>&1; adb shell cmd locale get-app-locales $P --user 0 >> $O/loc.txt 2>&1; adb shell am force-stop $P; adb shell am start -W -n $P/.Main; sleep 5; shot 4_dark_spanish
 adb shell wm density 560; adb shell am start -W -n $P/.Main; shot 5_large
 adb logcat -d | grep -E "AndroidRuntime|$P" | tail -60 > $O/logcat.txt; true
+
+# the signed file people install
+if [ -f steps.apk ]; then
+adb uninstall $P; adb install steps.apk > $O/signed.txt 2>&1; adb logcat -c; adb root; sleep 4; adb shell pm grant $P android.permission.health.READ_STEPS; adb shell pm grant $P android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
+adb shell am start -W -n $P/.Main; sleep 4; adb shell am force-stop $P; D=/data/data/$P; adb shell "mkdir -p $D/shared_prefs; cp /data/local/tmp/steps.xml $D/shared_prefs/steps.xml; chown -R \$(stat -c %u:%g $D) $D/shared_prefs; restorecon -R $D"
+adb shell am start -W -n $P/.Main; sleep 8; shot 6_signed; adb shell cat $D/shared_prefs/steps.xml >> $O/signed.txt; adb logcat -d | grep -E "FATAL|AndroidRuntime.*(Exception|$P)" >> $O/signed.txt; fi; true
