@@ -57,7 +57,7 @@ r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defa
 r(" h+=uiSetCard();"," h+=ntfCard()+clCard();h+=uiSetCard();")
 r(" feattg:e=>{"," ntftg:e=>{const k=e.dataset.k;ntfSet(k,{on:!ntfOf(k).on})},ntfhide:()=>{S.meta.ntf={...(S.meta.ntf||{}),hide:!(S.meta.ntf||{}).hide};saveMeta()},\n feattg:e=>{")
 r("bdremt:e=>{","ntft:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;ntfSet(e.dataset.k,{t:e.value});return true},bdremt:e=>{")
-r(".nsw:disabled{",".navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
+r(".nsw:disabled{",".stq.spin{animation:spin 1s linear infinite}.navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
 r('"logo":{"background":"black","letters":"white"}}','"logo":{"background":"black","letters":"white"},"notifications":{"morning":"08:00","habitsLeft":"21:00","streakAtRisk":"22:30","payments":"10:00","birthdays":null,"tasks":false,"hideDetails":false}}',2)
 r("how my habit dials look; the background","which notifications I want and at what time (a morning summary, habits left for a green day, a streak about to end, payments the day before, birthdays, tasks at their time, a habit at its own time if it isn’t done) and whether to hide details on the lock screen; how my habit dials look; the background")
 r("los colores de fondo y de letras de mi logo","qué notificaciones quiero y a qué hora (resumen de la mañana, hábitos que faltan para un día verde, racha a punto de acabar, pagos el día antes, cumpleaños, tareas a su hora, un hábito a su propia hora si no está hecho) y si ocultar los detalles en la pantalla de bloqueo; los colores de fondo y de letras de mi logo")
@@ -76,6 +76,7 @@ r('"showAs" is dial, bar or number.','"showAs" is dial, bar or number. "reminder
 r('bar (barra) o number (número).','bar (barra) o number (número). "reminder" es una hora como "20:00", para avisarme si aún no está hecho, o null.')
 r('"birthdays":null,"tasks":false,"hideDetails":false}','"birthdays":null,"tasks":false,"habitReminders":true,"hideDetails":false}',2)
 r("if(typeof q.tasks==='boolean')n.t={on:q.tasks};","if(typeof q.tasks==='boolean')n.t={on:q.tasks};if(typeof q.habitReminders==='boolean')n.r={on:q.habitReminders};")
+r("</button>`),colOf(x))};\nconst trkAll","</button>`,'',stepSide()),colOf(x))};\nconst trkAll")
 # watchlist: a price sheet the app creates itself, plus CoinGecko and gold-api.com
 r("const wsSetup=async()=>{","""const wsOn=()=>S.meta.wsOwn&&S.meta.wsOwn===S.meta.wsheet?S.meta.wsheet:'';
 window.uaPrices=async()=>{const ES=LANG==='es';if(wsOn())return wqGet(true);try{const p=await wsCall('create_spreadsheet',{title:ES?'Ultimate App · Precios':'Ultimate App · Prices',tab:WS_TAB});if(!p.spreadsheetId)throw{};S.meta.wsheet=S.meta.wsOwn=p.spreadsheetId;S._wsErr='';S._wsOff=0;saveMeta();await wsSync();await new Promise(r=>setTimeout(r,2500));render();toast(ES?'Precios activados':'Prices turned on');wqGet(true)}catch(e){toast(e&&e.code==='api_off'?(ES?'Falta activar Google Sheets en Google Cloud':'Google Sheets isn’t turned on in Google Cloud yet'):(ES?'No se pudieron activar los precios. Inténtalo otra vez.':'Couldn’t turn on prices. Try again.'))}};
