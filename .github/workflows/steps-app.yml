@@ -26,7 +26,7 @@ jobs:
       - name: Try it
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash dev/android/try.sh }
+        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash dev/android/try.sh }
       - name: Leave the result
         if: always()
         run: |
