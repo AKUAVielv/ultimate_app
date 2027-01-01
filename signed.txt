@@ -1,0 +1,27 @@
+Performing Streamed Install
+Success
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="r" value="2" />
+    <string name="nd">2027-01-01</string>
+    <string name="x">401</string>
+    <string name="addr">https://fnobwuukuuhsbvgguvdg.supabase.co/functions/v1/steps/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz</string>
+    <long name="n" value="-1" />
+</map>
+== refresh from the browser
+Starting: Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=ultimatesteps://refresh/... }
+Status: ok
+LaunchState: COLD
+Activity: app.ultimate.steps/.Refresh
+TotalTime: 504
+WaitTime: 517
+Complete
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="r" value="2" />
+    <string name="nd">2027-01-01</string>
+    <string name="x">401</string>
+    <string name="addr">https://fnobwuukuuhsbvgguvdg.supabase.co/functions/v1/steps/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz</string>
+    <long name="n" value="-1" />
+</map>
+    topResumedActivity=ActivityRecord{c3948b8 u0 com.android.settings/.homepage.SettingsHomepageActivity t13}

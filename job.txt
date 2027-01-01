@@ -1,0 +1,10 @@
+  max_num_persisted_job_work_items=100000 
+    <0>com.google.android.ext.services::.schedulePersisted():
+    <0>com.google.android.googlequicksearchbox::.schedulePersisted():
+    <0>com.google.android.apps.safetyhub::.schedulePersisted():
+    <0>android::.schedulePersisted():
+    <0>com.google.android.as::.schedulePersisted():
+    <0>com.google.android.permissioncontroller::.schedulePersisted():
+    <0>com.android.providers.settings::.schedulePersisted():
+    <0>com.google.android.settings.intelligence::.schedulePersisted():
+    <0>app.ultimate.steps::.schedulePersisted():
