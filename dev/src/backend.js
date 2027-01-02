@@ -11,10 +11,16 @@ let ready,isReady=new Promise(r=>ready=r),leaving=false;
 const KEEP=['bg','calmode','phoneview','pcview','device','fsz'].map(k=>LS+k);
 const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith(LS)&&!KEEP.includes(k)||k.startsWith('ua:b:')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
 const enter=async(u,fresh)=>{
+ if(noPw(u)){try{if(fresh)sb.auth.updateUser({data:{pw:true}}).catch(()=>{});else{const r=await Promise.race([sb.auth.getUser(),new Promise(r=>setTimeout(r,3000))]);if(r&&r.data&&r.data.user)u=r.data.user}}catch(e){}}
+ put(NP,!fresh&&noPw(u)?'1':null);
  if(get(UID)&&get(UID)!==u.id)wipe();
  put(UID,u.id);put(MAIL,u.email||'');
  if(fresh||get(ADM)==null){try{const r=await sb.rpc('is_admin');if(!r.error)put(ADM,r.data?'1':'0')}catch(e){}}
  hideLogin();ready();gBack();pCheck();cCheck()};
+
+/* An invited person has no password of their own: accepting the invitation gives the account a random one that nobody knows. Until they create theirs, 'ua:np' makes the guided setup ask for it. user_metadata.pw marks it as created; invitations accepted before this existed are left alone. */
+const NP='ua:np',noPw=u=>!!(u&&u.invited_at&&String(u.confirmed_at||u.email_confirmed_at||'')>='2027-01-02T17:30'&&!(u.user_metadata&&u.user_metadata.pw));
+const pwErr=e=>{const c=e&&e.code,s=e&&e.status;return c==='invalid_credentials'?T('Wrong email or password.','Correo o contraseña incorrectos.'):c==='weak_password'?T('Choose a longer or less common password.','Elige una contraseña más larga o menos común.'):c==='same_password'?T('That’s already your password.','Esa ya es tu contraseña.'):s===429?T('Too many attempts. Wait a few minutes.','Demasiados intentos. Espera unos minutos.'):!s?T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'):T('That didn’t work. Try again.','No ha funcionado. Inténtalo de nuevo.')};
 
 /* ---------- login ---------- */
 let box=null;const hideLogin=()=>{if(box){box.remove();box=null}document.documentElement.classList.remove('ualock')};
@@ -49,9 +55,9 @@ const login=mode=>{
   `${fi(T('Email','Correo'),'name="e" type="email" inputmode="email" autocapitalize="none" autocomplete="username"')}<div class="pw">${fi(T('Password','Contraseña'),'name="p" type="password" autocomplete="current-password"').replace('</label>',eye+'</label>')}</div><p role="alert"></p><button class="go">${T('Sign in','Entrar')}</button><button type="button" class="sm" data-x="forgot">${T('Forgot password?','¿Contraseña olvidada?')}</button>`;
  const msg=(t,ok)=>{const p=f.querySelector('p');p.textContent=t;p.className=ok?'ok':''};
  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('.go');b.disabled=true;msg('');
-  try{if(np){const r=await sb.auth.updateUser({password:f.p.value});if(r.error)throw r.error;await enter(r.data.user);}
+  try{if(np){const r=await sb.auth.updateUser({password:f.p.value,data:{pw:true}});if(r.error)throw r.error;await enter(r.data.user);}
    else{const r=await sb.auth.signInWithPassword({email:f.e.value.trim(),password:f.p.value});if(r.error)throw r.error;await enter(r.data.user,true)}}
-  catch(e){const c=e&&e.code,s=e&&e.status;msg(c==='invalid_credentials'?T('Wrong email or password.','Correo o contraseña incorrectos.'):c==='weak_password'?T('Choose a longer or less common password.','Elige una contraseña más larga o menos común.'):c==='same_password'?T('That’s already your password.','Esa ya es tu contraseña.'):s===429?T('Too many attempts. Wait a few minutes.','Demasiados intentos. Espera unos minutos.'):!s?T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'):T('That didn’t work. Try again.','No ha funcionado. Inténtalo de nuevo.'))}
+  catch(e){msg(pwErr(e))}
   b.disabled=false};
  f.onclick=async ev=>{const tb=ev.target.closest('[data-x]'),x=tb&&tb.dataset.x;if(x==='eye'){ev.preventDefault();const on=f.p.type==='password';f.p.type=on?'text':'password';tb.setAttribute('aria-pressed',on);tb.setAttribute('aria-label',on?T('Hide password','Ocultar contraseña'):T('Show password','Mostrar contraseña'));return}if(x==='close')return hideLogin();if(x!=='forgot')return;const e=f.e.value.trim();if(!e){f.e.focus();return msg(T('Type your email first.','Escribe primero tu correo.'))}
   tb.disabled=true;try{const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split(/[?#]/)[0]});if(r.error)throw r.error;msg(T('If that account exists, an email is on its way.','Si esa cuenta existe, el correo está en camino.'),1)}catch(q){msg(T('That didn’t work. Try again in a while.','No ha funcionado. Inténtalo en un rato.'))}tb.disabled=false};
@@ -242,8 +248,13 @@ const UA=window.UA={load,mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  pOff:async()=>{try{await pStop();pSet('off')}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  pTest:async()=>{try{const reg=await pReg(),s=await reg.pushManager.getSubscription(),j=s?await pFn({action:'test',endpoint:s.endpoint}):{};if(j.result==='ok')return say(T('Test sent','Prueba enviada'));if(j.result==='gone'||j.error==='device'||!s){await pSave(reg,await pNew(reg));return say(T('Renewed on this device. Send the test again.','Renovado en este dispositivo. Envía la prueba otra vez.'))}throw 0}catch(e){say(T('The test didn’t go out. Try again.','La prueba no salió. Inténtalo de nuevo.'))}},
  newPassword:()=>login('new'),
+ needPw:()=>get(NP)==='1',
+ /* creates the first password: '' = done, 'mail' = the login is old and the email link finishes it, other text = what went wrong */
+ firstPw:async p=>{try{const r=await sb.auth.updateUser({password:p,data:{pw:true}});if(r.error)throw r.error;put(NP);return''}catch(e){const c=e&&e.code;
+  if(c==='same_password'){try{await sb.auth.updateUser({data:{pw:true}})}catch(q){}put(NP);return''}
+  if(/reauthentication|current_password/.test(c||'')){try{const r=await sb.auth.resetPasswordForEmail(get(MAIL),{redirectTo:location.href.split(/[?#]/)[0]});if(!r.error)return'mail'}catch(q){}}return pwErr(e)}},
  signOut:async()=>{if(unsent()&&Date.now()-armed>6000){armed=Date.now();return say(T('Some changes haven’t synced yet and would be lost. Tap again to sign out anyway.','Hay cambios sin sincronizar que se perderían. Toca otra vez para salir igualmente.'))}
-  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put(CL);put(ST);put('ua:sr');put('ua:auth');location.reload()},
+  leaving=true;if(get(PK))try{await Promise.race([pStop(),nap(4000)])}catch(e){}put(PK);try{await sb.auth.signOut({scope:'local'})}catch(e){}wipe();put(UID);put(MAIL);put(ADM);put(NP);put(CL);put(ST);put('ua:sr');put('ua:auth');location.reload()},
  download:async()=>{try{const D={};let from=0;for(;;){const r=await sb.from('docs').select('id,data').eq('user_id',uid()).order('id').range(from,from+499);if(r.error)throw r.error;r.data.forEach(d=>D[d.id]=d.data);if(r.data.length<500)break;from+=500}
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ultimate-app',v:1,docs:D})],{type:'application/json'}));a.download='ultimate-app-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   catch(e){say(T('Couldn’t download it. Check your connection.','No se pudo descargar. Comprueba tu conexión.'))}},
