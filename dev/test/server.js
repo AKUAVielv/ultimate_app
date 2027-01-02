@@ -1,5 +1,5 @@
 // Stand-in for the online service: same calls, real Postgres, real row security.
-const http=require('http'),fs=require('fs'),path=require('path'),{Pool}=require('pg');const pool=new Pool({host:'/tmp',port:5599,user:'postgres',database:'postgres'});
+const http=require('http'),fs=require('fs'),path=require('path'),{Pool}=require('pg');require('pg').types.setTypeParser(1184,x=>x.replace(' ','T').replace(/([+-]\d\d)$/,'$1:00'));const pool=new Pool({host:'/tmp',port:5599,user:'postgres',database:'postgres'});
 const SITE=path.join(__dirname,'../site'),b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');let down=false;
 const tok=u=>b({alg:'none'})+'.'+b({sub:u.id,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.x';
 const sess=u=>({access_token:tok(u),token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'r'+u.id,user:{id:u.id,email:u.email,aud:'authenticated'}});
@@ -17,7 +17,7 @@ http.createServer((q,s)=>{const u=new URL(q.url,'http://x');let body='';q.on('da
    const t=u.pathname.split('/')[3];let out;if(t==='rpc')out=(await c.query('select public.is_admin() v')).rows[0].v;
    else{if(!['docs','suggestions','admins'].includes(t))throw Error('table');const w=[],a=[];for(const[k,v]of u.searchParams){if(['select','order','offset','limit','on_conflict','columns'].includes(k))continue;const[op,...x]=v.split('.');a.push(x.join('.'));w.push(k+({eq:'=',gte:'>='})[op]+'$'+a.length)}const W=w.length?' where '+w.join(' and '):'',sel=u.searchParams.get('select')||'*';
     if(q.method==='GET')out=(await c.query(`select ${sel} from public.${t}${W}${u.searchParams.get('order')?' order by '+u.searchParams.get('order').replace(/\.asc/g,''):''} limit ${Math.min(1000,+(u.searchParams.get('limit')||1000))} offset ${+(u.searchParams.get('offset')||0)}`,a)).rows;
-    else if(q.method==='POST'){out=[];for(const r of [].concat(J)){const k=Object.keys(r),cf=u.searchParams.get('on_conflict');out.push((await c.query(`insert into public.${t}(${k}) values(${k.map((_,i)=>'$'+(i+1))}) on conflict(${cf}) do update set ${k.map(x=>x+'=excluded.'+x)} returning *`,k.map(x=>typeof r[x]==='object'?JSON.stringify(r[x]):r[x]))).rows[0])}}
+    else if(q.method==='POST'){out=[];for(const r of [].concat(J)){const k=Object.keys(r),cf=u.searchParams.get('on_conflict');out.push((await c.query(`insert into public.${t}(${k}) values(${k.map((_,i)=>'$'+(i+1))}) ${cf?`on conflict(${cf}) do update set ${k.map(x=>x+'=excluded.'+x)}`:''} returning *`,k.map(x=>typeof r[x]==='object'?JSON.stringify(r[x]):r[x]))).rows[0])}}
     else if(q.method==='PATCH'){const k=Object.keys(J);out=(await c.query(`update public.${t} set ${k.map((x,i)=>x+'=$'+(a.length+i+1))}${W} returning *`,[...a,...k.map(x=>JSON.stringify(J[x]))])).rows}
     else if(q.method==='DELETE')out=(await c.query(`delete from public.${t}${W} returning *`,a)).rows;
     if((q.headers.accept||'').includes('pgrst.object'))out=out[0]}

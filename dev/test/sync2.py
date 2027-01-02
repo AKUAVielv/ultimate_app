@@ -19,7 +19,7 @@ async def main():
     c1,a=await dev(br,'phC');c2,b=await dev(br,'pcS');st="S" # the app keeps its state private: act through the screen
     go=lambda p:p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     setd=lambda p,c,v:p.evaluate("([c,v])=>{const i=document.querySelector('[data-c='+c+']');i.value=v;i.dispatchEvent(new Event('change',{bubbles:true}))}",[c,v])
-    await tab(a,'me');await tab(b,'me');await a.wait_for_timeout(500)
+    await tab(a,'me','notif');await tab(b,'me','notif');await a.wait_for_timeout(500)
     # both change different settings without having seen each other
     await a.evaluate("document.querySelector('[data-a=ntftg][data-k=h]').click()");await a.wait_for_timeout(1500);await b.evaluate("document.querySelector('[data-a=ntftg][data-k=b]').click()");await b.wait_for_timeout(2500)
     ok('both changes kept',M().get('ntf')=={'h':{'on':False},'b':{'on':False}},M().get('ntf'));ok('second device shows both',await b.evaluate("document.querySelector('[data-a=ntftg][data-k=h]').getAttribute('aria-checked')")=='false')

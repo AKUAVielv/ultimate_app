@@ -18,9 +18,9 @@ async def main():
     await wake(q);await q.wait_for_timeout(1500);ok('offline edit synced',await q.evaluate(wat)==a,(await q.evaluate(wat),a))
     print('weather',await p.evaluate("Object.values(JSON.parse(localStorage.getItem('planner:cache')).meta.wxm||{}).map(x=>[x.t,x.hi,x.lo,x.c,x.src])"))
     # suggestion
-    c3,f=await dev(b);await signin(f,'friend@example.com','friendpass123');await tab(f,'me');await f.wait_for_timeout(600)
+    c3,f=await dev(b);await signin(f,'friend@example.com','friendpass123');await tab(f,'me','data');await f.wait_for_timeout(600)
     await f.evaluate("()=>{const t=document.querySelector('#sugsend').closest('section').querySelector('textarea');t.value='More colors please';t.dispatchEvent(new Event('input',{bubbles:true}))}");await f.evaluate("document.getElementById('sugsend').click()");await f.wait_for_timeout(1500)
-    await p.reload();await p.wait_for_timeout(2500);await tab(p,'me');await p.wait_for_timeout(1500);ok('suggestion reaches owner','More colors please' in await p.evaluate("document.getElementById('app').textContent"));ok('owner inbox hidden from friend','Tus sugerencias' in (x:=await f.evaluate("document.getElementById('app').textContent")) or 'Your suggestions' in x)
+    await p.reload();await p.wait_for_timeout(2500);await tab(p,'me','data');await p.wait_for_timeout(1500);ok('suggestion reaches owner','More colors please' in await p.evaluate("document.getElementById('app').textContent"));ok('owner inbox hidden from friend','Tus sugerencias' in (x:=await f.evaluate("document.getElementById('app').textContent")) or 'Your suggestions' in x)
     async with p.expect_download() as d:await p.evaluate("UA.download()")
     j=json.load(open(await (await d.value).path()));ok('backup file',len(j['docs'])>=6 and 'meta' in j['docs'])
     await p.evaluate("UA.newPassword()");await p.wait_for_timeout(200);await p.fill('#ual [name=p]','ownerpass1234');await p.click('#ual .go');await p.wait_for_timeout(1200);ok('password changed',await p.locator('#ual').count()==0)

@@ -42,20 +42,18 @@ r("if(window.claude?.use){loadCache();connect()}else localMode()","window.uaToas
 i=s.index('<button class="btn g" data-a="grefresh">Refresh from Google</button></section>`;');e=i+len('<button class="btn g" data-a="grefresh">Refresh from Google</button></section>`;')
 s=s[:i]+"${UA.gIs()==='on'?'<button class=\"btn g\" data-a=\"grefresh\">Refresh from Google</button>':''}</section>`;"+s[e:]
 r('birthdays you add here are copied to Google so it can remind you.</p>','birthdays you add here are copied to Google so it can remind you.</p>${UA.gUI()}')
-r("window.uaToast=toast;","window.uaToast=toast;window.uaDraw=()=>{if(S.tab==='me')softRender()};window.uaGoogle=on=>{G.months={};G.state='';if(!on){G.ev={};G.at=null;G.cals=null;try{localStorage.removeItem(GK)}catch(e){}}G.calsAt=0;render();if(on)gEnsure(true)};window.uaLogo=(i,v)=>{const a=UA.lgOf(S.meta.logo),o=a[i];a[i]=v;if(a[0]===a[1])a[1-i]=o;S.meta.logo=a.join('-');saveMeta();render()};")
+r("window.uaToast=toast;","window.uaToast=toast;window.uaDraw=()=>{if(S.tab==='me'||S.gsu)softRender()};window.uaGoogle=on=>{G.months={};G.state='';if(!on){G.ev={};G.at=null;G.cals=null;try{localStorage.removeItem(GK)}catch(e){}}G.calsAt=0;render();if(on)gEnsure(true)};window.uaLogo=(i,v)=>{const a=UA.lgOf(S.meta.logo),o=a[i];a[i]=v;if(a[0]===a[1])a[1-i]=o;S.meta.logo=a.join('-');saveMeta();render()};")
 # logo of each person
-r("'Theme','Background photo',","'Theme','Logo','Background photo',")
 r("const applyTheme=()=>{const m=S.meta,","const applyTheme=()=>{UA.logo(S.meta.logo);const m=S.meta,")
 r("""h+=`<section class="card"><div class="ch"><h3>Text size</h3>""","""{const lg=UA.lgOf(M.logo),LN=LANG==='es'?{black:'Negro',white:'Blanco',pink:'Rosa',orange:'Naranja',yellow:'Amarillo',green:'Verde',teal:'Turquesa',blue:'Azul',indigo:'Índigo',purple:'Morado',magenta:'Magenta',gray:'Gris'}:{},row=(i,t)=>`<div class="ifl"><span class="mut">${t}</span><div class="sws" role="group" aria-label="${t}">${Object.keys(UA.LC).map(c=>`<button type="button" class="swb${lg[i]===c?' on':''}" style="background:${UA.LC[c]};${lg[i]===c?'':'box-shadow:inset 0 0 0 1px var(--line)'}" onclick="uaLogo(${i},'${c}')" aria-pressed="${lg[i]===c}" aria-label="${LN[c]||c[0].toUpperCase()+c.slice(1)}"></button>`).join('')}</div></div>`;h+=`<section class="card"><div class="ch"><h3>Logo</h3></div><div style="width:72px">${UA.tile(M.logo)}</div>${row(0,TT('Background','Fondo'))}${row(1,TT('Letters','Letras'))}<small class="mut">${TT('An installed icon can take a few days to change. Installing the app again changes it right away.','El icono instalado puede tardar unos días en cambiar. Al instalar la app otra vez cambia al momento.')}</small></section>`}
  h+=`<section class="card"><div class="ch"><h3>Text size</h3>""")
 r("if(typeof s.askBeforeDeleting==='boolean')","if(s.logo&&UA.LC[s.logo.background]&&UA.LC[s.logo.letters]&&s.logo.background!==s.logo.letters)M.logo=s.logo.background+'-'+s.logo.letters;if(typeof s.askBeforeDeleting==='boolean')")
-r('"askBeforeDeleting":false}','"askBeforeDeleting":false,"logo":{"background":"black","letters":"white"}}',2)
+r('"askBeforeDeleting":true}','"askBeforeDeleting":true,"logo":{"background":"black","letters":"white"}}',2)
 r("how my habit dials look;","how my habit dials look; the background and letter colors of my logo (black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta or gray, two different ones);")
 r("cómo se ven las esferas de mis hábitos","los colores de fondo y de letras de mi logo (en inglés: black, white, pink, orange, yellow, green, teal, blue, indigo, purple, magenta o gray, dos distintos); cómo se ven las esferas de mis hábitos")
 # notifications: settings card, defaults and setup code
 r("const SETG=[",open(W+'/src/ntf.js',encoding='utf8').read()+open(W+'/src/claude.js',encoding='utf8').read()+open(W+'/src/steps.js',encoding='utf8').read()+"const SETG=[")
-r("['Google Calendar','Calendar defaults']],","['Google Calendar','Calendar defaults']],['notif','Notifications','Notificaciones',['Notifications','Notificaciones']],['claude','Claude','Claude',['Claude']],")
-r(" h+=uiSetCard();"," h+=ntfCard()+clCard();h+=uiSetCard();")
+r(" h+=uiSetCard()+delCard();"," h+=ntfCard()+clCard();h+=uiSetCard()+delCard();")
 r(" feattg:e=>{"," ntftg:e=>{const k=e.dataset.k;ntfSet(k,{on:!ntfOf(k).on})},ntfhide:()=>{S.meta.ntf={...(S.meta.ntf||{}),hide:!(S.meta.ntf||{}).hide};saveMeta()},\n feattg:e=>{")
 r("bdremt:e=>{","ntft:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;ntfSet(e.dataset.k,{t:e.value});return true},bdremt:e=>{")
 r(".nsw:disabled{",".stq.spin{animation:spin 1s linear infinite}.navr .ntt{width:76px;min-width:0;text-align:center;padding-left:8px;padding-right:8px}.nsw:disabled{")
@@ -68,7 +66,6 @@ r("'ifw'):''}${fld(TT('Color','Color'),swatch('icol',id,col,1),'ifw')}","'ifw'):
 r(" ntftg:e=>{"," irem:e=>{const k=e.dataset.k;remSet(k,{on:!remOf(k).on})},ntftg:e=>{")
 r("ntft:e=>{if(","iremt:e=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e.value))return true;remSet(e.dataset.k,{t:e.value,on:true})},ntft:e=>{if(")
 r("h+=habSetCard()+trkSetCard()+greenCard();","h+=habSetCard()+trkSetCard()+stepCard()+greenCard();")
-r("['Habits','Tracking','Green days']","['Habits','Tracking','Automatic steps','Pasos automáticos','Green days']")
 r("const impX=(o,x)=>{","const impX=(o,x)=>{if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.reminder||''))S.meta.rem={...(S.meta.rem||{}),[remK(o)]:{on:true,t:x.reminder}};")
 r('"showAs":"","step":null}','"showAs":"","step":null,"reminder":null}',4)
 r("ic:'train'},{color:t.color})","ic:'train'},{color:t.color,reminder:t.reminder})")
@@ -91,7 +88,7 @@ r("sheet=!!S.meta.wsheet,webDue=force||!c.wat||c.fv!==2||now-c.wat>2*36e5;","she
 r("err=(e&&e.code)||'sheet';","err=(e&&e.code)||'sheet';if(err==='gone'){delete S.meta.wsOwn;saveMeta()}")
 i=s.index("  if(need.length&&webDue&&Date.now()>=wqOff){");j=s.index("\n  const keep={};",i)
 s=s[:i]+"  if(webDue){const wit=need.length?await UA.quotes(need.map(x=>({id:x.id,q:String(x.q||'').toUpperCase().trim(),k:wType(x)})),ac.signal).catch(()=>({})):{};nc.wat=Date.now();for(const k in wit){ok=true;nc.web[k]=Object.assign({at:Date.now()},wit[k])}}"+s[j:]
-i=s.index('<div class="wsl">${S.meta.wsheet?');j=s.index('</div><form class="addf" data-enter="wadd">',i)
+i=s.index('<div class="wsl">${S.meta.wsheet?');j=s.index('</div>${S.gsu||!L0.length',i)
 s=s[:i]+"""<div class="wsl">${wsOn()?`<span class="mut" style="flex:1 1 100%">${ES?'Acciones, fondos e índices desde Google Finance, con una hoja que la app guarda en tu Drive':'Stocks, funds and indices from Google Finance, through a sheet the app keeps in your Drive'}${S._wsErr?` · <b class="wdn">${ES?'no se pudo leer':'couldn’t read it'}</b>`:''}</span><a class="btn g" style="text-decoration:none" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(wsOn())}" target="_blank" rel="noopener">${ES?'Abrir':'Open'}</a><button type="button" class="btn g" data-a="wsunlink">${ES?'Parar':'Stop'}</button>`:`<span class="mut" style="flex:1 1 100%">${ES?'Las criptomonedas, el oro y la plata ya tienen precio. Las acciones, fondos e índices necesitan Google.':'Crypto, gold and silver already have prices. Stocks, funds and indices need Google.'}</span><button type="button" class="btn" onclick="UA.gPrices()">${ES?'Activar con Google':'Turn on with Google'}</button>`}</div><small class="mut">${ES?'Cripto':'Crypto'}: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" translate="no" style="color:inherit">Data provided by CoinGecko</a> · ${ES?'Metales':'Metals'}: <a href="https://gold-api.com" target="_blank" rel="noopener" translate="no" style="color:inherit">gold-api.com</a></small>"""+s[j+6:]
 r("wsunlink:()=>{delete S.meta.wsheet;","wsunlink:()=>{delete S.meta.wsheet;delete S.meta.wsOwn;")
 r("'Añade un símbolo o nombre, p. ej. ETH o Tesla':'Add a symbol or name, e.g. ETH or Tesla'","'Símbolo, p. ej. ETHUSD':'Symbol, e.g. ETHUSD'")
