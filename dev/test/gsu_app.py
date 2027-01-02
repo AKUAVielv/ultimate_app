@@ -16,7 +16,11 @@ async def main():
   b=await p.chromium.launch()
   # 1. an account with everything: Settings
   ctx,pg,errs=await newpage(b,V,lang,t,'n');E=pg.evaluate;W=pg.wait_for_timeout
-  await W(1500);await E("m=>{const q=Object.keys(__store).find(k=>k.endsWith('/meta')),M=JSON.parse(JSON.stringify(__store[q]));M.mood=m;M.real=M.glass=true;return claude.use('db').then(d=>d.doc(q).set(M))}",'day' if m=='d' else 'night');await W(700)
+  await W(1500)
+  for _ in range(5):
+   await E("m=>{const q=Object.keys(__store).find(k=>k.endsWith('/meta')),M=JSON.parse(JSON.stringify(__store[q]));M.mood=m;M.real=M.glass=true;return claude.use('db').then(d=>d.doc(q).set(M))}",'day' if m=='d' else 'night');await W(700)
+   if await E("document.body.classList.contains('real')"):break
+  ok('sample data reached the app',await E("document.body.classList.contains('real')"))
   ok('not by itself',not await E("!!document.getElementById('gsu')"))
   await E("document.querySelector('#tabs [data-v=me]').click()");await W(900);await pg.screenshot(path=f'shots/gs_{k}_menu.png');ok('menu layout',not await E(CHECK),await E(CHECK))
   S0=await E(SNAP);secs=await E("[...document.querySelectorAll('.srow[data-a=setgo]')].map(e=>e.dataset.v)");ok('sections',len(secs)>=6,secs);names=[]
