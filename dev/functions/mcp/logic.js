@@ -90,7 +90,7 @@ const catR=g=>((S.meta||{}).cats||{})[g]||{};
 const catHid=(g,k)=>k!=='other'&&!!((catR(g).o||{})[k]||{}).off;
 const lcHid=k=>catHid('list',k);
 const catSync=()=>{const R=catR('list'),o=R.o||{},add=R.add||[];LCAT.length=0;for(const q of LCAT0){if(q[0]==='other')for(const a of add)LCAT.push([a.k,a.n,a.n,'',1]);const v=o[q[0]]||{};LCAT.push(v.n?[q[0],v.n,v.n,q[3]]:q.slice());LCOL[q[0]]=v.col||LCOL0[q[0]]}for(const a of add)LCOL[a.k]=a.col||'#8a94a6';
- for(const t of['d','i']){const X=catR(t),xo=X.o||{},L=EXC0[t].map(q=>{const v=xo[q[0]]||{};return[q[0],v.n||q[1],v.col||LABT[q[0]]||q[2]]}),ot=t==='d'?L.pop():null;for(const a of X.add||[])L.push([a.k,a.n,a.col||'#8a94a6',1]);if(ot)L.push(ot);const od=X.ord||[],S2=L.map((v,i)=>[v,od.indexOf(v[0])<0?1e3+i:od.indexOf(v[0])]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);EXC[t].length=0;EXC[t].push(...S2)}};
+ for(const t of['d','i']){const X=catR(t),xo=X.o||{},L=EXC0[t].map(q=>{const v=xo[q[0]]||{};return[q[0],v.n||q[1],v.col||LABT[q[0]]||q[2]]}),ot=L.pop();for(const a of X.add||[])L.push([a.k,a.n,a.col||'#8a94a6',1]);if(ot)L.push(ot);const od=X.ord||[],S2=L.map((v,i)=>[v,od.indexOf(v[0])<0?1e3+i:od.indexOf(v[0])]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);EXC[t].length=0;EXC[t].push(...S2)}};
 const LCRX=[['watch',/\b(movie|film|series|serie|show|season|temporada|pel[ií]cula|documental|documentary|anime|netflix|hbo|watch|ver)\b/i],['read',/\b(book|libro|novel|novela|read|leer|comic|manga)\b/i],['events',/\b(concert|concierto|festival|gig|show live|match|partido|gp|grand prix|evento|event|tickets?|entradas?)\b/i],['food',/\b(restaurant|restaurante|eat|comer|try|probar|bar|caf[eé]|ramen|sushi|tapas|cook|cocinar|recipe|receta)\b/i],['learn',/\b(learn|aprender|course|curso|language|idioma|skill|practice|practicar|lessons?|clases?)\b/i],['buy',/\b(buy|comprar|wishlist|order|pedir|get a|new)\b/i],['act',/\b(marathon|marat[oó]n|run|correr|hik\w*|trek\w*|senderismo|climb|escalar|skydiv\w*|paracaid\w*|paintball|go-?kart\w*|karting|bungee|escape room|kayak\w*|rafting|horse riding|surf|dive|bucear|ski|esquiar|challenge|reto|do a|hacer)\b/i],['travel',/\b(visit|visitar|trip|viaje|travel|viajar|go to|ir a|island|isla|country|city|ciudad|road ?trip|see the|ver el|ver la|aurora|northern lights|safari|backpack\w*|mochiler\w*)\b/i]];
 const guessCat=t=>{for(const[k,r]of LCRX)if(r.test(t)&&!lcHid(k))return k;return'other'};
 const WSER=/\b(series|serie|tv show|show|season|seasons|temporadas?|miniseries)\b/i;
@@ -100,7 +100,7 @@ const LCOL={watch:'#ff5f7a',read:'#ffb23f',travel:'#36a3ff',act:'#3ddc97',learn:
 const LCOL0={...LCOL};
 let EXPSEED=null;
 const EXC={d:[['groc','Groceries','#df5452'],['eat','Eating out','#5e87c9'],['trans','Transport & travel','#ba856f'],['bills','Bills & subscriptions','#d15796'],['home','Home & tech','#c77d48'],['leis','Leisure','#9d68d3'],['other','Other','#9b9b9b']],
- i:[['btc','Bitcoin','#f7931a'],['etf','ETFs','#36a3ff'],['alt','Altcoins','#9945ff'],['stk','Stocks & leveraged','#ff5f5f']]};
+ i:[['btc','Bitcoin','#f7931a'],['etf','ETFs & funds','#36a3ff'],['alt','Altcoins','#9945ff'],['stk','Stocks','#ff5f5f'],['lev','Leveraged & options','#fea1c8'],['gold','Gold & commodities','#fecd00'],['bond','Bonds','#25c9c3'],['cash','Cash & savings','#43cf72'],['prop','Property','#a0703a'],['other','Other','#9b9b9b']]};
 const EXC0={d:EXC.d.map(q=>q.slice()),i:EXC.i.map(q=>q.slice())};
 const LABT={};
 const XN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -134,13 +134,13 @@ const expRows0=tab=>{const E=exState(),del=new Set(E.del),out=[];
  if(tab==='i')(E.rec||[]).forEach(p=>recDates(p).forEach(k=>{const id='r:'+p.id+':'+k;if(del.has(id))return;const o=E.ed[id];const x=Object.assign({id,tab:'i',k,t:p.t,a:p.a,c:p.c,n:p.n||'',rec:p.id,fr:p.fr},o||{});x.c=xFix('i',relabel('i',x.c,x.t));out.push(x)}));
  return out.sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0)};
 const ymAdd=(ym,n)=>{let[y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')};
-const QX_INV=/\b(btc|bitcoin|s&p|s&p500|sp500|s&p 500|etfs?|sol|solana|usdt|eth|ethereum|altcoins?|crypto|cripto|stocks?|acciones|cfd|leverag\w*|apalanc\w*|\d+x)\b/;
+const QX_INV=/\b(btc|bitcoin|s&p|s&p500|sp500|s&p 500|etfs?|sol|solana|usdt|eth|ethereum|altcoins?|crypto|cripto|stocks?|acciones|bonds?|gold(?! (?:ring|chain|earring|necklace|watch|medal|bracelet))|commodit(?:y|ies)|reits?|futures|warrants?|cfd|leverag\w*|apalanc\w*|\d+x)\b/;
 const QX_INCW=/(^|\s)\+\s*\d|\b(income|salary|paycheck|wage|wages|paid me|got paid|pay day|payday|received|pension|allowance|scholarship|grant|bonus|tips|ingreso|ingresos|n[oó]mina|sueldo|salario|pensi[oó]n|cobr[eéoa]\w*|me pag\w+|recib[ií]\w*|recib\w+|ayuda|beca|paga|propina\w*)\b/i;
 const QX_SELL=/\b(sold|sell|sale|vend\w*|venta|refund\w*|reembols\w*|devoluci\w*|returned|devuelto)\b/;
 const QX_KW={d:{groc:['groceries','supermarket','super','mercadona','aldi','jumbo','albert','heijn','fruta','verdura','leche'],eat:['restaurant','restaurante','sushi','pizza','burger','burgers','hamburguesa','kebab','durum','ramen','cafe','coffee','cafe','bar','drinks','beer','cerveza','dinner','cena','lunch','almuerzo','breakfast','desayuno','takeaway','mcdonalds','kfc','buffet','tapas','helado'],
  trans:['train','tren','flight','vuelo','bus','autobus','taxi','uber','bolt','fuel','gasolina','diesel','parking','metro','ns','flixbus','hotel','hostel','airbnb','trip','viaje'],bills:['spotify','netflix','gym','insurance','seguro','phone','movil','claude','subscription','suscripcion','icloud','internet','rent','alquiler','capcut'],
  home:['ikea','amazon','cable','charger','cargador','laptop','monitor','keyboard','teclado','soap','jabon','lamp','furniture','mueble','headphones','cascos','decathlon'],leis:['party','fiesta','cinema','cine','concert','concierto','festival','tickets','entradas','museum','museo','event','evento','club','karting'],other:['gift','regalo','haircut','peluqueria','clothes','ropa','shoes','zapatillas','barber']},
- i:{btc:['btc','bitcoin'],etf:['etf','etfs','s&p','sp500','vanguard','msci'],alt:['sol','solana','usdt','eth','ethereum','altcoin','altcoins','crypto','cripto'],stk:['stock','stocks','acciones','cfd','leveraged','adobe','amazon','tesla','apple','nvidia']}};
+ i:{btc:['btc','bitcoin'],etf:['etf','etfs','s&p','sp500','vanguard','msci'],alt:['sol','solana','usdt','eth','ethereum','altcoin','altcoins','crypto','cripto'],lev:['cfd','cfds','leveraged','leverage','apalancado','apalancados','option','options','opciones','futures','futuros','warrant','warrants'],gold:['gold','oro','silver','plata','platinum','commodity','commodities'],bond:['bond','bonds','bono','bonos','treasury','treasuries'],cash:['savings','ahorro','ahorros','deposit','deposito'],prop:['property','reit','reits','inmueble','inmuebles','crowdfunding'],stk:['stock','stocks','acciones','adobe','amazon','tesla','apple','nvidia']}};
 const QX_STOP=new Set(['the','and','with','for','con','para','por','del','las','los','una','uno','de','la','el','en','a','to','at','in','on','my','mi','y','eur','euro','euros']);
 let QX_LM=null;
 const qxModel=()=>{if(QX_LM)return QX_LM;
@@ -175,6 +175,7 @@ const qxParse=raw0=>{raw0=curIn(raw0);const RQ=qxRec(raw0),raw=RQ.r;let s=' '+XN
  const M=qxModel()[tab],L=(S.exp&&S.exp.learn&&S.exp.learn[tab])||{},sc={};const words=s.split(/[^a-z0-9&]+/).filter(w=>w&&!QX_STOP.has(w));
  words.forEach(w=>{if(L[w]){sc[L[w]]=(sc[L[w]]||0)+50}const m=M[w];if(m){const tt=Object.values(m).reduce((x,y)=>x+y,0);for(const c in m)sc[c]=(sc[c]||0)+m[c]/tt*Math.min(6,1+Math.log2(tt))}for(const c in QX_KW[tab])if(QX_KW[tab][c].includes(w))sc[c]=(sc[c]||0)+4});
  if(tab==='d'){const x=words.join(' ');if(RX_GROC.test(x))sc.groc=(sc.groc||0)+2;if(RX_TRANS.test(x))sc.trans=(sc.trans||0)+2;if(RX_BILLS.test(x))sc.bills=(sc.bills||0)+2;if(RX_LEIS.test(x))sc.leis=(sc.leis||0)+2}
+ if(tab==='i'&&/\b\d+x\b/.test(s))sc.lev=(sc.lev||0)+4;
  let c=null,best=0;for(const k2 in sc)if(sc[k2]>best){best=sc[k2];c=k2}
  const sure=!!c;if(!c)c=tab==='d'?'other':'btc';
  // title from original text minus amount/date tokens
