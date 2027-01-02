@@ -185,6 +185,9 @@ const quotes=async(L,signal)=>{const out={},J=async u=>{const r=await fetch(u,{s
  const ask=(by,A,key)=>A.length&&jobs.push(J('https://api.coingecko.com/api/v3/simple/price?'+new URLSearchParams({[by]:[...new Set(A.map(key))].join(','),vs_currencies:'usd,eur',include_24hr_change:'true'})).then(j=>A.forEach(a=>{const r=j[key(a)]||{},p=+r[a.cur],q=r[a.cur+'_24h_change'];if(p>0){const pc=typeof q==='number'?q:null;out[a.x.id]={p,pc,c:pc==null?null:p-p/(1+pc/100),cur:a.cur.toUpperCase(),src:'CoinGecko'}}})));
  ask('ids',C.filter(a=>COIN[a.s]),a=>COIN[a.s]);ask('symbols',C.filter(a=>!COIN[a.s]),a=>a.s.toLowerCase());
  await Promise.allSettled(jobs);return out};
+/* past prices of a crypto ticker for its chart: [[time, price], ...] */
+const CID={};const history=async(q,days,signal)=>{const J=async u=>{const r=await fetch('https://api.coingecko.com/api/v3/'+u,{signal});if(!r.ok)throw 0;return r.json()},m=String(q).toUpperCase().trim().match(/^([A-Z0-9]{2,10}?)(USDT|USDC|USD|EUR)?$/);if(!m)throw 0;
+ const s=m[1],id=COIN[s]||CID[s]||(CID[s]=(((await J('search?'+new URLSearchParams({query:s}))).coins||[]).find(c=>String(c.symbol).toUpperCase()===s)||{}).id);if(!id)throw 0;return(await J(`coins/${encodeURIComponent(id)}/market_chart?vs_currency=${m[2]==='EUR'?'eur':'usd'}&days=${+days}`)).prices||[]};
 
 /* ---------- automatic steps ---------- */
 const ST='ua:st';let stRow,stAt=0,stWait=0;try{stRow=JSON.parse(get('ua:sr')||'null')||undefined}catch(e){} /* undefined: not known yet, null: not set up */
@@ -225,7 +228,7 @@ const UA=window.UA={load,mail:()=>get(MAIL)||'',weather,logo,tile,lgOf,LC,
  gOn:async()=>{try{const j=await gFn('start');if(j.url)return location.assign(j.url);say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  gPr:()=>gPr,
  gPrices:async()=>{if(!gPr)try{await gTok()}catch(e){}if(gPr)return uaPrices();try{const j=await gFn('start',{prices:true});if(j.url){put('ua:pr','1');return location.assign(j.url)}say(T('Google isn’t set up yet.','Google aún no está configurado.'))}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
- quotes,
+ quotes,history,
  gOff:async()=>{try{await gFn('disconnect');gSet({connected:false});if(window.uaGoogle)uaGoogle(0)}catch(e){say(T('No connection. Try again.','Sin conexión. Inténtalo de nuevo.'))}},
  cOn:()=>!!get(CL),cUrl:MCP,cAsk:t=>cGo(t),cLook:cCheck,
  cCopy:async()=>{try{await navigator.clipboard.writeText(MCP);say(T('Address copied','Dirección copiada'))}catch(e){say(T('Hold the address to copy it','Mantén pulsada la dirección para copiarla'))}},
